@@ -1,5 +1,9 @@
 # Forever Guild Workshop
 
+## v1.0.3 (2026-12-16)
+
+- **New icon.** Forever Guild Workshop has its own logo (an anvil, hammer and banner) in place of the blacksmithing icon: on the window, the minimap button, the setup window and the AddOns list. If you just updated, restart the game rather than /reload to see it.
+
 ## v1.0.2 (2026-12-16)
 
 - **New name: Forever Guild Workshop.** There's another addon called Guild Workshop, so this one is renamed to keep the two apart. If you had the old Guild Workshop, keep it installed for your first login with this version: your data is copied over, the old one is turned off, and you're asked to reload. Then delete the old `GuildWorkshop` folder from AddOns. Key bindings need setting again. `/gw` still works, and `/fgw` is new.
