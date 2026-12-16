@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="FOREVERGUILDWORKSHOP_TOGGLE" header="FOREVERGUILDWORKSHOP" category="ADDONS">
+		ForeverGuildWorkshop_Toggle()
+	</Binding>
+	<Binding name="FOREVERGUILDWORKSHOP_GAMEGUILD" category="ADDONS">
+		ForeverGuildWorkshop_OpenGameGuild()
+	</Binding>
+</Bindings>

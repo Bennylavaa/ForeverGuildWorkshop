@@ -1,0 +1,13 @@
+# Forever Guild Workshop
+
+## v1.0.2 (2026-12-16)
+
+- **New name: Forever Guild Workshop.** There's another addon called Guild Workshop, so this one is renamed to keep the two apart. If you had the old Guild Workshop, keep it installed for your first login with this version: your data is copied over, the old one is turned off, and you're asked to reload. Then delete the old `GuildWorkshop` folder from AddOns. Key bindings need setting again. `/gw` still works, and `/fgw` is new.
+
+- **Guild newsletter.** The News tab has a newsletter in place of Comings and goings (that moved to Stats). Officers and the guild master write it, and it reaches everyone running Guild Workshop. When it changes you get a popup, at login or straight away if you're online. Use the arrows to read older issues.
+- **Officer chat history.** The Officers tab in Chat now loads the whole history the game keeps, so it's no longer blank until someone posts.
+- **Orders.** The filters are now For me, Mine, All orders and a new Materials tab for requests for materials. Each one shows how many it holds.
+- **Bank card.** The bank's officer tools, tax and requests sit on one small card that works with any bag addon (Bagnon and others). Drag it anywhere and it stays there. The × hides it until you next open the bank. Organize all is gone: Organize tab and Cleanup remain.
+- **Bank prices.** The bank's List view shows each item's vendor and auction price, and you can sort by either by clicking the column headers. Auction prices come from your own TradeSkillMaster or Auctionator. The item card shows them too, along with the total for everything the bank holds.
+- **UBRS key.** Attunements now track the Upper Blackrock Spire key (Seal of Ascension) next to Onyxia. Both icons show on member cards, Profile and the Attuned column: in color if a member has it, grey if not. Roster search finds "ubrs".
+- **Window size.** Guild > Profile has a Window size setting (80% to 125%). It resizes every Guild Workshop window and popup at once.
