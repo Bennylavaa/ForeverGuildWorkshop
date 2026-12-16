@@ -5,7 +5,7 @@
 ## Version: 1.0.2
 ## X-Curse-Project-ID: 1880256
 ## SavedVariables: ForeverGuildWorkshopDB
-## IconTexture: Interface\Icons\Trade_BlackSmithing
+## IconTexture: Interface\AddOns\ForeverGuildWorkshop\Media\logo
 ## X-Category: Guild
 
 Core.lua

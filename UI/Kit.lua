@@ -152,6 +152,17 @@ function Kit.Icon(parent, size, borderC)
     return f
 end
 
+Kit.LOGO = "Interface\\AddOns\\ForeverGuildWorkshop\\Media\\logo"
+
+function Kit.Logo(parent, size)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(size, size)
+    f.tex = f:CreateTexture(nil, "ARTWORK")
+    f.tex:SetAllPoints()
+    f.tex:SetTexture(Kit.LOGO)
+    return f
+end
+
 function Kit.Dot(parent, size, c)
     local t = parent:CreateTexture(nil, "OVERLAY")
     t:SetSize(size, size)

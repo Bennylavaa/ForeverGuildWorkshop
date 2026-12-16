@@ -123,9 +123,8 @@ local function build()
     tinsert(UISpecialFrames, "ForeverGuildWorkshopSetup")
     _G.ForeverGuildWorkshopSetup = f
 
-    local icon = Kit.Icon(f, 34, { C.accent[1], C.accent[2], C.accent[3], 0.8 })
-    icon:SetPoint("TOPLEFT", 16, -16)
-    icon:SetIcon("Interface\\Icons\\Trade_BlackSmithing")
+    local icon = Kit.Logo(f, 38)
+    icon:SetPoint("TOPLEFT", 14, -14)
     f.title = Kit.Text(f, 16, C.text)
     f.title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, -1)
     f.stepText = Kit.Text(f, 10, C.faint)

@@ -107,9 +107,8 @@ function UI:Build()
     glowR:SetPoint("BOTTOMRIGHT")
     Kit.Gradient(glowR, "HORIZONTAL", { C.accent[1], C.accent[2], C.accent[3], 0.7 }, { C.accent[1], C.accent[2], C.accent[3], 0 })
 
-    local logo = Kit.Icon(header, 36, { C.accent[1], C.accent[2], C.accent[3], 0.8 })
-    logo:SetPoint("LEFT", 14, 0)
-    logo:SetIcon("Interface\\Icons\\Trade_BlackSmithing")
+    local logo = Kit.Logo(header, 40)
+    logo:SetPoint("LEFT", 12, 0)
     local title = Kit.Text(header, 17, C.text)
     title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 12, -1)
     title:SetText("Guild |cff" .. Kit.Hex(C.accent) .. "Workshop|r")
@@ -459,10 +458,9 @@ function UI:CreateMinimap()
     bg:SetSize(20, 20)
     bg:SetPoint("CENTER")
     local icon = b:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture("Interface\\Icons\\Trade_BlackSmithing")
-    icon:SetSize(18, 18)
+    icon:SetTexture(Kit.LOGO)
+    icon:SetSize(20, 20)
     icon:SetPoint("CENTER")
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local border = b:CreateTexture(nil, "OVERLAY")
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
     border:SetSize(52, 52)
@@ -504,7 +502,7 @@ GW:On("LOGIN", "ui", function()
     local LDB = LibStub and LibStub("LibDataBroker-1.1", true)
     if LDB then
         LDB:NewDataObject("ForeverGuildWorkshop", {
-            type = "launcher", label = "Guild Workshop", icon = "Interface\\Icons\\Trade_BlackSmithing",
+            type = "launcher", label = "Forever Guild Workshop", icon = Kit.LOGO,
             OnClick = function(_, button) onClick(button) end,
             OnTooltipShow = tooltip,
         })
