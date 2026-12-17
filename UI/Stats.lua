@@ -96,8 +96,34 @@ function UI.BuildGuildStats(P, showInRoster)
     note:SetPoint("RIGHT", -18, 0)
     note:SetText("Hover a bar to see who; click it to see them in the roster.")
 
+    local sc = CreateFrame("ScrollFrame", nil, P)
+    sc:SetPoint("TOPLEFT", 0, -36)
+    sc:SetPoint("BOTTOMRIGHT", 0, 0)
+    local body = CreateFrame("Frame", nil, sc)
+    body:SetSize(400, 400)
+    sc:SetScrollChild(body)
+    local thumb = Kit.Tex(sc, "OVERLAY", { 1, 1, 1, 0.18 })
+    thumb:SetWidth(3)
+    thumb:Hide()
+    local function showThumb()
+        local vh, ch = sc:GetHeight() or 0, body:GetHeight() or 0
+        if ch <= vh + 1 or vh <= 0 then thumb:Hide(); return end
+        local th = math.max(20, vh * vh / ch)
+        local off = (vh - th) * (sc:GetVerticalScroll() / (ch - vh))
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOPRIGHT", sc, "TOPRIGHT", -3, -off)
+        thumb:SetHeight(th)
+        thumb:Show()
+    end
+    sc:EnableMouseWheel(true)
+    sc:SetScript("OnMouseWheel", function(self, delta)
+        local max = math.max(0, body:GetHeight() - self:GetHeight())
+        self:SetVerticalScroll(math.max(0, math.min(max, self:GetVerticalScroll() - delta * 40)))
+        showThumb()
+    end)
+
     local function card(title)
-        local f = Kit.Panel(P, C.panel, C.border)
+        local f = Kit.Panel(body, C.panel, C.border)
         f.title = Kit.Text(f, 12, C.accent)
         f.title:SetPoint("TOPLEFT", 12, -9)
         f.title:SetText(title)
@@ -227,17 +253,23 @@ function UI.BuildGuildStats(P, showInRoster)
     local PAD, GAP = 12, 8
     local function place(f, x, y, w, h)
         f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", P, "TOPLEFT", x, -y)
+        f:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
         f:SetSize(math.max(20, w), math.max(20, h))
     end
     function S:Layout()
         local W, H = P:GetWidth() or 0, P:GetHeight() or 0
         if W < 100 or H < 100 then return end
-        local top = 36
-        local avail = H - top - PAD - 2 * GAP
-        local h1 = math.floor(avail * 0.40)
-        local h2 = math.floor(avail * 0.25)
+        local top = 0
+        local avail = math.max(H - 36 - PAD - 2 * GAP, 200 + 100 + 180)
+        local h1 = math.max(math.floor(avail * 0.40), 200)
+        local h2 = math.max(math.floor(avail * 0.25), 100)
         local h3 = avail - h1 - h2
+        if h3 < 180 then h2 = math.max(100, h2 - (180 - h3)) end
+        h3 = math.max(180, avail - h1 - h2)
+        body:SetSize(W, h1 + h2 + h3 + 2 * GAP + PAD)
+        local max = math.max(0, body:GetHeight() - (sc:GetHeight() or 0))
+        if sc:GetVerticalScroll() > max then sc:SetVerticalScroll(max) end
+        showThumb()
         local inner = W - 2 * PAD
         local sw = 190
         local half = math.floor((inner - sw - 2 * GAP) / 2)

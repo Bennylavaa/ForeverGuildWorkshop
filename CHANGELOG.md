@@ -1,5 +1,9 @@
 # Forever Guild Workshop
 
+## v1.0.5 (2026-12-17)
+
+- **Stats page fits smaller windows.** On a short window the Stats cards no longer spill into each other. Each card keeps enough room for its rows, and the page scrolls with the mouse wheel when they don't all fit.
+
 ## v1.0.4 (2026-12-17)
 
 - **WoW Forever only.** Forever Guild Workshop is now listed for WoW Forever alone, the game it's built for. Nothing changes in game.
