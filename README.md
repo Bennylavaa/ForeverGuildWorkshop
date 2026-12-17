@@ -250,7 +250,7 @@ even from a click:
   (`ADDON_ACTION_FORBIDDEN`) and `/ginvite` from a secure button you click
   (`MACRO_ACTION_FORBIDDEN`). A line left in the chat box is blocked too, and the
   chat box then blamed on the addon until a reload. Use the game's own guild window, or type
-  `/ginvite Name`. On retail and TBC Anniversary the Workshop's invite buttons work.
+  `/ginvite Name`.
 * **Promote, Demote, Remove**: the game's functions are blocked, but its own `/gpromote`,
   `/gdemote` and `/gremove` run from a secure button you click. The panel's buttons work that
   way, one step per click, never in combat.

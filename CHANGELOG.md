@@ -1,5 +1,9 @@
 # Forever Guild Workshop
 
+## v1.0.4 (2026-12-17)
+
+- **WoW Forever only.** Forever Guild Workshop is now listed for WoW Forever alone, the game it's built for. Nothing changes in game.
+
 ## v1.0.3 (2026-12-16)
 
 - **New icon.** Forever Guild Workshop has its own logo (an anvil, hammer and banner) in place of the blacksmithing icon: on the window, the minimap button, the setup window and the AddOns list. If you just updated, restart the game rather than /reload to see it.
