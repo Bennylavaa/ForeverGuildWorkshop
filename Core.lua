@@ -423,8 +423,11 @@ SLASH_FOREVERGUILDWORKSHOP3 = "/fgw"
 SlashCmdList.FOREVERGUILDWORKSHOP = function(msg)
     msg = strtrim((msg or ""):lower())
     if msg == "sync" then
-        if GW.Comm then GW.Comm:Refresh(true) end
-        GW.Print("asked the guild for their professions.")
+        if GW.Comm and GW.Comm:Refresh(true) then
+            GW.Print("asked the guild to catch you up on everything: recipes, orders, wanted, bank, notices, polls, profiles and alts.")
+        else
+            GW.Print("already synced in the last minute. Try again shortly.")
+        end
     elseif msg == "peers" then
         local peers = GW.Comm and GW.Comm:Peers() or {}
         if #peers == 0 then

@@ -477,13 +477,16 @@ function Data:RecipeRows(line, query, onlineOnly, mode)
     local q = query and query ~= "" and query:lower() or nil
     local rows, seen = {}, {}
     local R = GW.Roster
+    local offline = 0
 
     local function add(id, rline, keys)
         if seen[id] then return end
         seen[id] = true
         local name = Data.RecipeName(id)
         if q and not name:lower():find(q, 1, true) then
-            local hit = false
+            local out = self:RecipeInfo(id).out
+            local iname = out and out > 0 and Data.ItemName(out)
+            local hit = type(iname) == "string" and iname:lower():find(q, 1, true) ~= nil
             for _, key in ipairs(keys) do
                 local m = R:Get(key)
                 if ((m and m.name) or key):lower():find(q, 1, true) then hit = true break end
@@ -495,7 +498,7 @@ function Data:RecipeRows(line, query, onlineOnly, mode)
             local m = R:Get(key)
             if m and m.online then online = online + 1 end
         end
-        if onlineOnly and mode ~= "missing" and online == 0 then return end
+        if onlineOnly and mode ~= "missing" and online == 0 then offline = offline + 1; return end
         rows[#rows + 1] = { id = id, name = name, line = rline, keys = keys, online = online }
     end
 
@@ -526,7 +529,7 @@ function Data:RecipeRows(line, query, onlineOnly, mode)
         if a.name ~= b.name then return a.name < b.name end
         return a.id < b.id
     end)
-    return rows
+    return rows, offline
 end
 
 function Data:MemberRows(line, query, onlineOnly, showNoData)

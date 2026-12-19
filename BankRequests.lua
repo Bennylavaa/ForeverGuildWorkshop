@@ -155,6 +155,10 @@ function Req:OnMessage(by, kind, f)
             self.heardHave[r.id] = now()
             changed = self:Merge(r, by)
         end
+    elseif kind == "rask" then
+        self:OnAsk()
+    elseif kind == "rfp" then
+        self:OnFingerprint(tonumber(f[2]), tonumber(f[3]))
     end
     if changed then self:Changed() end
 end
@@ -171,14 +175,47 @@ function Req:Merge(r, by)
         end
         return false
     end
-    if mine.who ~= r.who or mine.who == m or mine.by == m then return false end
+    if mine.who ~= r.who then return false end
+    if (mine.who == m or mine.by == m) and ACTIVE[r.st] then return false end
+    if mine.who == m and r.st ~= "done" and r.st ~= "declined" then return false end
     if (r.at or 0) <= (mine.at or 0) or (RANK[r.st] or 0) <= (RANK[mine.st] or 0) then return false end
     if not (by == mine.who or by == r.by or self:IsOfficer(by)) then return false end
     mine.st, mine.by, mine.at = r.st, r.by, r.at
     return true
 end
 
+Req.FP_DAYS = 3
+
+function Req:Fingerprint()
+    local sum, n = 0, 0
+    local since = now() - self.FP_DAYS * 86400
+    local Hash, MOD = GW.Comm.Hash, GW.Comm.HASH_MOD
+    for id, r in pairs(store() or {}) do
+        if ACTIVE[r.st] or (r.at or 0) >= since then
+            sum = (sum + Hash(id .. ":" .. (r.st or "") .. ":" .. math.floor(r.at or 0) .. ":" .. (r.by or ""))) % MOD
+            n = n + 1
+        end
+    end
+    return sum, n
+end
+
+function Req:OnFingerprint(h, n)
+    self.lastAsk = now()
+    if not (h and n and store()) or self.fpPending then return end
+    local mh, mn = self:Fingerprint()
+    if mh == h and mn == n then return end
+    self.fpPending = true
+    local heardAt = now()
+    C_Timer.After(math.random(2, 8), function()
+        self.fpPending = false
+        if (self.askHeard or 0) >= heardAt then return end
+        Bank.Send("B^rask")
+        self:OnAsk()
+    end)
+end
+
 function Req:OnAsk()
+    self.lastAsk, self.askHeard = now(), now()
     if self.answerPending then return end
     self.answerPending = true
     local asked = now()
@@ -187,15 +224,20 @@ function Req:OnAsk()
         local m, list = me(), {}
         local officer = self:IsOfficer(m)
         local heard = self.heardHave or {}
+        local since = now() - self.KEEP_DAYS * 86400
         for _, r in pairs(store() or {}) do
-            if ACTIVE[r.st] and (r.who == m or r.by == m
+            local live = ACTIVE[r.st] or (r.at or 0) >= since
+            if live and (r.who == m or r.by == m
                     or (officer and (heard[r.id] or 0) < asked)) then
                 list[#list + 1] = r
             end
         end
         if #list == 0 then return end
-        table.sort(list, function(a, b) return (a.at or 0) > (b.at or 0) end)
-        for i = 1, math.min(#list, 20) do
+        table.sort(list, function(a, b)
+            if (ACTIVE[a.st] == true) ~= (ACTIVE[b.st] == true) then return ACTIVE[a.st] == true end
+            return (a.at or 0) > (b.at or 0)
+        end)
+        for i = 1, math.min(#list, 30) do
             local r = list[i]
             send({ "B", "rh", r.id, r.item, r.n, r.st, r.by or "", b36(r.ts), b36(r.at), r.who, r.note or "" })
         end
@@ -341,4 +383,13 @@ Req.Changed = GW.Debounce(0.2, function() GW:Fire("BANK_REQUESTS_CHANGED") end)
 
 GW:On("LOGIN", "bank-requests", function()
     C_Timer.After(15, function() Req:Prune(); Req:Changed() end)
+    C_Timer.NewTicker(60, function()
+        if not (IsInGuild() and store() and Req.lastAsk) then return end
+        Req.nextAsk = Req.nextAsk or (1800 + math.random(0, 300))
+        if now() - Req.lastAsk >= Req.nextAsk then
+            Req.lastAsk, Req.nextAsk = now(), nil
+            local h, n = Req:Fingerprint()
+            Bank.Send("B^rfp^" .. h .. "^" .. n)
+        end
+    end)
 end)

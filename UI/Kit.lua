@@ -354,26 +354,71 @@ function Kit.Dropdown(parent, w, h, items, onPick)
         if onPick then onPick(id) end
     end
     b:SetScript("OnClick", function(self)
-        if MenuUtil and MenuUtil.CreateContextMenu then
-            MenuUtil.CreateContextMenu(self, function(_, root)
-                for _, it in ipairs(self.items) do
-                    if root.CreateRadio then
-                        root:CreateRadio(it[2], function(id) return self.value == id end, function(id) pick(id) end, it[1])
-                    else
-                        root:CreateButton(it[2], function() pick(it[1]) end)
-                    end
-                end
-            end)
-        else
-            local n = #self.items
-            for i, it in ipairs(self.items) do
-                if it[1] == self.value then pick(self.items[i % n + 1][1]); return end
-            end
-            if n > 0 then pick(self.items[1][1]) end
+        local entries = {}
+        for _, it in ipairs(self.items) do
+            entries[#entries + 1] = { text = it[2], checked = self.value == it[1], fn = function() pick(it[1]) end }
         end
+        Kit.Popup(entries, self)
     end)
     b:SetValue(b.value)
     return b
+end
+
+local popup
+function Kit.Popup(entries, anchor)
+    if not popup then
+        popup = Kit.Panel(UIParent, C.panel, C.border)
+        popup:SetFrameStrata("FULLSCREEN_DIALOG")
+        popup:EnableMouse(true)
+        popup:SetClampedToScreen(true)
+        Kit.Shadow(popup)
+        popup.rows = {}
+        popup:SetScript("OnUpdate", function(self)
+            if not self:IsMouseOver(8, -8, -8, 8) and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")) then self:Hide() end
+        end)
+    end
+    local f = popup
+    for _, r in ipairs(f.rows) do r:Hide() end
+    local w = 150
+    for i, e in ipairs(entries) do
+        local r = f.rows[i]
+        if not r then
+            r = CreateFrame("Button", nil, f)
+            r:SetHeight(20)
+            r.hl = Kit.Tex(r, "BACKGROUND", C.hover, 0)
+            r.hl:SetAllPoints()
+            r.t = Kit.Text(r, 11, C.text)
+            r.t:SetPoint("LEFT", 10, 0)
+            r.dot = Kit.Tex(r, "ARTWORK", C.accent)
+            r.dot:SetSize(6, 6)
+            r.dot:SetPoint("RIGHT", -8, 0)
+            r:SetScript("OnEnter", function(self) if not self.title then Kit.Color(self.hl, C.hover) end end)
+            r:SetScript("OnLeave", function(self) Kit.Color(self.hl, C.hover, 0) end)
+            f.rows[i] = r
+        end
+        r.title = e.title
+        r:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 20)
+        r:SetPoint("RIGHT", -4, 0)
+        r.t:SetText(e.text)
+        Kit.Color(r.t, e.title and C.accent or C.text)
+        r.dot:SetShown(e.checked and true or false)
+        r:SetScript("OnClick", function() if e.fn then f:Hide(); GW.SafeCall(e.fn) end end)
+        r:Show()
+        w = math.max(w, math.ceil(r.t:GetStringWidth()) + 36)
+    end
+    f:SetSize(math.min(w, 360), 8 + #entries * 20)
+    f:ClearAllPoints()
+    if anchor then
+        f:SetScale(anchor:GetEffectiveScale() / UIParent:GetEffectiveScale())
+        f:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    else
+        f:SetScale(1)
+        local x, y = GetCursorPosition()
+        local s = UIParent:GetEffectiveScale()
+        f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s, y / s)
+    end
+    f:Show()
+    f:Raise()
 end
 
 function Kit.Check(parent, label, onChange)

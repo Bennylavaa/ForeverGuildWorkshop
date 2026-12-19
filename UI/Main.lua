@@ -356,6 +356,10 @@ end
 
 function UI:Show(id, silent)
     if not self.views[id] then id = self.viewOrder[1] end
+    if self.state.view ~= id and self.search and (self.state.query or "") ~= "" then
+        self.state.query = ""
+        self.search:SetText("")
+    end
     self.state.view = id
     for vid, def in pairs(self.views) do
         if def.holder then def.holder:SetShown(vid == id) end

@@ -222,6 +222,7 @@ function A:Menu(owner, key)
     if not me then
         add("Whisper", function() Kit.Whisper(key) end)
         add("Invite to group", function() A:GroupInvite(key) end)
+        if GW.Nudge and GW.Nudge:Can(key) then add(GW.Nudge:Label(key), function() GW.Nudge:Open(key) end) end
     end
     add("Copy character name", function() A:CopyName(key) end)
     local discord = GW.Profiles and GW.Profiles:DiscordOf(key)
@@ -269,54 +270,7 @@ function A:Menu(owner, key)
             for _, t in ipairs(linkTools) do add(t[1], t[2]) end
         end
     end
-    if MenuUtil and MenuUtil.CreateContextMenu then
-        MenuUtil.CreateContextMenu(owner, function(_, root)
-            for _, e in ipairs(entries) do
-                if e.title then root:CreateTitle(e.text) else root:CreateButton(e.text, function() GW.SafeCall(e.fn) end) end
-            end
-        end)
-        return
-    end
-    if not A.menu then
-        local f = Kit.Panel(UIParent, C.panel, C.border)
-        f:SetFrameStrata("FULLSCREEN_DIALOG")
-        f:EnableMouse(true)
-        Kit.Shadow(f)
-        f.rows = {}
-        f:SetScript("OnUpdate", function(self)
-            if not self:IsMouseOver(8, -8, -8, 8) and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")) then self:Hide() end
-        end)
-        A.menu = f
-    end
-    local f = A.menu
-    for _, r in ipairs(f.rows) do r:Hide() end
-    for i, e in ipairs(entries) do
-        local r = f.rows[i]
-        if not r then
-            r = CreateFrame("Button", nil, f)
-            r:SetHeight(20)
-            r.hl = Kit.Tex(r, "BACKGROUND", C.hover, 0)
-            r.hl:SetAllPoints()
-            r.t = Kit.Text(r, 11, C.text)
-            r.t:SetPoint("LEFT", 10, 0)
-            r:SetScript("OnEnter", function(self) if not self.title then Kit.Color(self.hl, C.hover) end end)
-            r:SetScript("OnLeave", function(self) Kit.Color(self.hl, C.hover, 0) end)
-            f.rows[i] = r
-        end
-        r.title = e.title
-        r:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 20)
-        r:SetPoint("RIGHT", -4, 0)
-        r.t:SetText(e.text)
-        Kit.Color(r.t, e.title and C.accent or C.text)
-        r:SetScript("OnClick", function() if e.fn then f:Hide(); GW.SafeCall(e.fn) end end)
-        r:Show()
-    end
-    f:SetSize(190, 8 + #entries * 20)
-    local x, y = GetCursorPosition()
-    local s = UIParent:GetEffectiveScale()
-    f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s, y / s)
-    f:Show()
+    Kit.Popup(entries)
 end
 
 local inviteBox

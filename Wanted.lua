@@ -394,7 +394,7 @@ function Wanted:Merge(p, by)
         end
         return false
     end
-    if mine.who ~= p.who or mine.who == m then return false end
+    if mine.who ~= p.who or (mine.who == m and not isOfficer(by)) then return false end
     if (RANK[p.st] or 0) <= (RANK[mine.st] or 0) or (p.at or 0) < (mine.at or 0) then return false end
     if not (by == mine.who or isOfficer(by)) then return false end
     mine.st, mine.at = p.st, p.at
@@ -411,7 +411,12 @@ function Wanted:OnAsk()
         local officer = isOfficer(m)
         local heard = self.heardHave or {}
         local posts, pledges = {}, {}
+        local since = t - self.KEEP_DAYS * 86400
         for _, p in pairs(store() or {}) do
+            if (p.st == "done" or p.st == "cancelled") and (p.at or 0) >= since
+                and (p.who == m or (officer and (heard[p.id] or 0) < asked)) then
+                posts[#posts + 1] = p
+            end
             if Wanted.IsActive(p, t) then
                 if p.who == m or (officer and (heard[p.id] or 0) < asked) then posts[#posts + 1] = p end
                 for k, list in pairs(p.c or {}) do
@@ -421,8 +426,12 @@ function Wanted:OnAsk()
                 end
             end
         end
-        table.sort(posts, function(a, b) return (a.at or 0) > (b.at or 0) end)
-        for i = 1, math.min(#posts, self.HAVE_MAX) do
+        table.sort(posts, function(a, b)
+            local aa, ba = Wanted.IsActive(a, t), Wanted.IsActive(b, t)
+            if aa ~= ba then return aa end
+            return (a.at or 0) > (b.at or 0)
+        end)
+        for i = 1, math.min(#posts, self.HAVE_MAX + 10) do
             local p = posts[i]
             send({ "W", "h", p.id, p.who, b36(p.ts), b36(p.at), p.st, p.fr or "", itemsText(p.it), p.note or "" })
         end

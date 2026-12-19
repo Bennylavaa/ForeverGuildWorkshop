@@ -75,6 +75,13 @@ local function decodeIds(text)
     return ids
 end
 
+Comm.HASH_MOD = 4294967291
+function Comm.Hash(s)
+    local h = 5381
+    for i = 1, #s do h = (h * 33 + s:byte(i)) % Comm.HASH_MOD end
+    return h
+end
+
 local function num(s)
     local n = tonumber(s)
     if n and n == n and n >= 0 and n < 4294967296 and n % 1 == 0 then return n end
@@ -125,11 +132,19 @@ end
 Comm.ScheduleSummary = GW.Debounce(10, function() Comm:PublishSummary() end)
 
 function Comm:Refresh(manual)
-    if manual and GW.Now() - (self.lastManual or 0) < 10 then return end
+    if manual and GW.Now() - (self.lastManual or 0) < 60 then return false end
     if manual then self.lastManual = GW.Now() end
     self:PublishSummary()
     send("A", "GUILD")
     self.lastSync = GW.Now()
+    if manual then
+        local asks = { "O^ask", "W^ask", "N^ask", "V^ask", "P^ask", "K^ask" }
+        for i, a in ipairs(asks) do
+            C_Timer.After(i * 2, function() send(a, "GUILD") end)
+        end
+        C_Timer.After(#asks * 2 + 2, function() if GW.Bank then GW.SafeCall(GW.Bank.Ask, GW.Bank) end end)
+    end
+    return true
 end
 
 local asked = {}

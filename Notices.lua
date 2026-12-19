@@ -372,7 +372,9 @@ function N:Remind()
     due = false
     if not (GW.settings.recruitRemind and self:AmOfficer()) then return end
     if #self:AdPool() == 0 or #self:Get("channels") == 0 then return end
-    if InCombatLockdown() or (UnitIsAFK and UnitIsAFK("player")) then due = true; return end
+    local fight = InCombatLockdown()
+    local afk = UnitIsAFK and UnitIsAFK("player")
+    if GW.IsSecret(fight, afk) or fight or afk then due = true; return end
     local lines, posted = self:AdLines()
     if not lines then due = true; return end
     local names = table.concat(posted, ", ")

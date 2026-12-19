@@ -325,7 +325,7 @@ function Bank:OnMessage(by, body)
         self:OnAsk(f[2] or "", from36(f[3]) or 0, from36(f[4]) or 0, f[5] and from36(f[5]) or nil)
     elseif (kind == "l" or kind == "lh") and GW.BankLedger then
         GW.BankLedger:OnMessage(by, kind, f)
-    elseif (kind == "rn" or kind == "rs" or kind == "rh") and GW.BankRequests then
+    elseif (kind == "rn" or kind == "rs" or kind == "rh" or kind == "rask" or kind == "rfp") and GW.BankRequests then
         GW.BankRequests:OnMessage(by, kind, f)
     elseif kind == "tax" and GW.BankTax then
         GW.BankTax:OnMessage(by, f)
@@ -347,6 +347,7 @@ function Bank:Ask()
     local lt = GW.BankLedger and GW.BankLedger:Newest() or 0
     local pt = GW.BankTax and GW.BankTax:NewestPrice() or 0
     send(table.concat({ "B", "ask", table.concat(have, ","), b36(mts or 0), b36(lt), b36(pt) }, "^"))
+    if GW.BankRequests then GW.BankRequests.lastAsk = GW.Now() end
 end
 
 function Bank:OnAsk(have, mts, lt, pt)

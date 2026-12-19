@@ -836,6 +836,8 @@ local function build(parent)
     local setJoin = Kit.Button(det, "Set join date", 113, 20, "ghost")
     setJoin.tip = "Set when they joined, for everyone running Guild Workshop. Leave the box empty to take a set date away."
     setJoin:SetScript("OnClick", function() if view.selected then view.askJoin(view.selected) end end)
+    local askAddon = Kit.Button(det, "Ask to get addon", 113, 20, "ghost")
+    askAddon:SetScript("OnClick", function() if view.selected then GW.Nudge:Open(view.selected); UI:RefreshSoon() end end)
     local altLink = Kit.Button(det, "Set their main", 113, 20, "ghost")
     altLink.tip = "Mark this character as an alt of another one. Shared with everyone running Guild Workshop."
     altLink:SetScript("OnClick", function() if view.selected then view.askMain(view.selected) end end)
@@ -1051,8 +1053,15 @@ local function build(parent)
         altUnlink:SetShown(isAlt and GW.Alts:CanEdit(key))
         altMakeMain:SetShown((isAlt and GW.Alts:CanEdit(key, aMain))
             or (mine and not isAlt and #aOthers == 0 and #GW.Alts:MyChars() > 1))
+        local canAsk = GW.Nudge:Can(key)
+        askAddon:SetShown(canAsk)
+        if canAsk then
+            local said = GW.Nudge:Label(key):match("%((asked [^)]+)%)")
+            askAddon.tip = "Opens chat with a friendly whisper asking them to get Forever Guild Workshop. Press Enter to send it."
+                .. (said and ("\n\nYou " .. said .. ".") or "")
+        end
         local tools = {}
-        for _, b in ipairs({ editNotes, setJoin, altLink, altUnlink, altMakeMain }) do
+        for _, b in ipairs({ askAddon, editNotes, setJoin, altLink, altUnlink, altMakeMain }) do
             b:ClearAllPoints()
             if b:IsShown() then tools[#tools + 1] = b end
         end

@@ -453,6 +453,8 @@ function Orders:OnMessage(by, body)
         end
     elseif kind == "ask" then
         self:OnAsk()
+    elseif kind == "fp" then
+        self:OnFingerprint(tonumber(f[2]), tonumber(f[3]))
     elseif kind == "have" then
         local o = clean({ id = f[2], item = f[3], n = f[4], mode = f[5], tip = f[6], to = f[7], y = f[8], ts = f[9],
             rg = f[10], st = f[11], cr = f[12], acc = f[13], at = f[14], who = f[15], note = f[16] })
@@ -478,8 +480,11 @@ function Orders:Merge(o, by)
             orders[o.id] = o
             changed = true
         end
-    elseif mine.who == o.who and mine.who ~= m and mine.cr ~= m and o.to == mine.to and (o.at or 0) > (mine.at or 0) then
-        local speaks = by == mine.who or (mine.cr ~= nil and by == mine.cr and o.cr == mine.cr)
+    elseif mine.who == o.who and o.to == mine.to and (o.at or 0) > (mine.at or 0)
+        and (ACTIVE[o.st] and mine.who ~= m and mine.cr ~= m
+            or o.st == "done" or o.st == "cancelled") then
+        local speaks = by == mine.who or (o.cr ~= nil and by == o.cr and (mine.cr == nil or mine.cr == o.cr)
+            and (not mine.to or mine.to == o.cr))
         local forward = speaks and RANK[o.st] and RANK[mine.st] and RANK[o.st] > RANK[mine.st]
             and o.cr ~= nil and (mine.cr == nil or mine.cr == o.cr)
         local cancel = o.st == "cancelled" and by == mine.who and ACTIVE[mine.st]
@@ -496,7 +501,38 @@ function Orders:Merge(o, by)
     end
 end
 
+Orders.FP_DAYS = 3
+
+function Orders:Fingerprint()
+    local t, sum, n = now(), 0, 0
+    local since = t - self.FP_DAYS * 86400
+    local Hash, MOD = GW.Comm.Hash, GW.Comm.HASH_MOD
+    for id, o in pairs(store() or {}) do
+        if Orders.IsActive(o, t) or (o.at or 0) >= since then
+            sum = (sum + Hash(id .. ":" .. (o.st or "") .. ":" .. math.floor(o.at or 0) .. ":" .. (o.cr or ""))) % MOD
+            n = n + 1
+        end
+    end
+    return sum, n
+end
+
+function Orders:OnFingerprint(h, n)
+    self.lastAsk = now()
+    if not (h and n and store()) or self.fpPending then return end
+    local mh, mn = self:Fingerprint()
+    if mh == h and mn == n then return end
+    self.fpPending = true
+    local heardAt = now()
+    C_Timer.After(math.random(2, 8), function()
+        self.fpPending = false
+        if (self.askHeard or 0) >= heardAt then return end
+        GW.Comm:Send("O^ask", "GUILD")
+        self:OnAsk()
+    end)
+end
+
 function Orders:OnAsk()
+    self.lastAsk, self.askHeard = now(), now()
     if self.answerPending then return end
     self.answerPending = true
     local asked = now()
@@ -504,6 +540,7 @@ function Orders:OnAsk()
         self.answerPending = false
         local t, m, list = now(), me(), {}
         local heard = self.heardHave or {}
+        local since = t - self.KEEP_DAYS * 86400
         for _, o in pairs(store() or {}) do
             if Orders.IsActive(o, t) then
                 if o.who == m or o.cr == m or o.to == m then
@@ -511,10 +548,16 @@ function Orders:OnAsk()
                 elseif not o.to and o.st == "open" and (heard[o.id] or 0) < asked and self:CanCraft(o.item, m) then
                     list[#list + 1] = o
                 end
+            elseif (o.st == "done" or o.st == "cancelled") and (o.who == m or o.cr == m) and (o.at or 0) >= since then
+                list[#list + 1] = o
             end
         end
         if #list == 0 then return end
-        table.sort(list, function(a, b) return (a.at or 0) > (b.at or 0) end)
+        table.sort(list, function(a, b)
+            local aa, ba = Orders.IsActive(a, t), Orders.IsActive(b, t)
+            if aa ~= ba then return aa end
+            return (a.at or 0) > (b.at or 0)
+        end)
         for i = 1, math.min(#list, self.HAVE_MAX) do
             local o = list[i]
             send(wireOrder("have", o, { o.st, o.cr or "", o.acc and math.floor(o.acc) or "", math.floor(o.at or t), o.who }))
@@ -652,7 +695,17 @@ GW:On("LOGIN", "orders", function()
     C_Timer.After(math.random(10, 20), function()
         Orders:Prune()
         if GW.Comm and store() then GW.Comm:Send("O^ask", "GUILD") end
+        Orders.lastAsk = now()
         Orders:Changed()
+    end)
+    C_Timer.NewTicker(60, function()
+        if not (IsInGuild() and store() and Orders.lastAsk) then return end
+        Orders.nextAsk = Orders.nextAsk or (1800 + math.random(0, 300))
+        if now() - Orders.lastAsk >= Orders.nextAsk then
+            Orders.lastAsk, Orders.nextAsk = now(), nil
+            local h, n = Orders:Fingerprint()
+            GW.Comm:Send("O^fp^" .. h .. "^" .. n, "GUILD")
+        end
     end)
 end)
 GW:On("ROSTER_UPDATED", "orders", function() Orders:Changed() end)

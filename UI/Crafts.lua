@@ -406,9 +406,13 @@ local function build(parent)
         local hasCat = GW.API:HasCatalog()
         modes:SetShown(hasCat)
         if not hasCat then self.mode = "known" end
-        local rows = Data:RecipeRows(state.line, state.query, state.onlineOnly, self.mode)
+        local rows, offline = Data:RecipeRows(state.line, state.query, state.onlineOnly, self.mode)
+        offline = offline or 0
         list:SetData(rows, true)
-        if self.mode == "missing" then
+        if #rows == 0 and offline > 0 then
+            list:SetEmptyText(offline .. (offline == 1 and " recipe matches" or " recipes match") .. ", but no crafter is online.",
+                "Untick Online only to see them.")
+        elseif self.mode == "missing" then
             list:SetEmptyText("Every recipe here has a crafter in the guild.", "Nice work.")
         elseif state.line and not Data.IsCraft(state.line) then
             list:SetEmptyText(Data.ProfName(state.line) .. " is a gathering profession.", "See who has it in the Members view.")
@@ -419,7 +423,9 @@ local function build(parent)
                 "Recipes appear as guildmates with Guild Workshop sync. Open your own profession window to share yours.")
         end
         heading:SetText(state.line and Data.ProfName(state.line) or "All crafts")
-        count:SetText(string.format("%d recipe%s", #rows, #rows == 1 and "" or "s"))
+        local ctext = string.format("%d recipe%s", #rows, #rows == 1 and "" or "s")
+        if offline > 0 then ctext = ctext .. string.format("  ·  |cff%s%d hidden, crafters offline|r", Kit.Hex(C.faint), offline) end
+        count:SetText(ctext)
         self:Fill()
     end
 

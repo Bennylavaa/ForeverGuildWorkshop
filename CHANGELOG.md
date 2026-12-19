@@ -1,5 +1,17 @@
 # Forever Guild Workshop
 
+## v1.0.6 (2026-12-18)
+
+- **Ask members to get the addon.** Officers can right-click an online member who doesn't run Forever Guild Workshop, or use the button on their details card, to open chat with a friendly whisper asking them to get it. Press Enter to send it.
+- **Search by item name.** Searching the craft list now also finds recipes by the item they make.
+- **Online only says what it hides.** When crafters are offline, the craft list tells you how many recipes it hid instead of showing nothing.
+- **Search clears when you change tabs.**
+- **Fixed a Lua error** that could appear while away or in combat.
+- **Fixed menu errors.** Right-click menus and dropdowns are now drawn by the addon itself, so they no longer cause errors in the game's own menus afterwards.
+- **Finished requests reach everyone.** When a bank request, craft order or wanted post is marked done, people who were offline at the time now catch up on it too.
+- **Regular sync check.** About every 30 minutes, craft orders and bank requests are checked across the guild. If anyone's copy is out of step, everyone catches up.
+- **/gw sync catches up everything:** recipes, orders, wanted, bank, notices, polls, profiles and alts.
+
 ## v1.0.5 (2026-12-17)
 
 - **Stats page fits smaller windows.** On a short window the Stats cards no longer spill into each other. Each card keeps enough room for its rows, and the page scrolls with the mouse wheel when they don't all fit.
