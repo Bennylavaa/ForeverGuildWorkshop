@@ -11,6 +11,7 @@
 - **Finished requests reach everyone.** When a bank request, craft order or wanted post is marked done, people who were offline at the time now catch up on it too.
 - **Regular sync check.** About every 30 minutes, craft orders and bank requests are checked across the guild. If anyone's copy is out of step, everyone catches up.
 - **/gw sync catches up everything:** recipes, orders, wanted, bank, notices, polls, profiles and alts.
+- **Workshop versions fill in for new installs.** The roster no longer shows "old" for someone who just installed the addon. Each copy now re-sends its version every 15 minutes, and a version that hasn't arrived yet shows as "?".
 
 ## v1.0.5 (2026-12-17)
 

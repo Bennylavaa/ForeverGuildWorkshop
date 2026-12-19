@@ -208,7 +208,7 @@ local COLS = {
     { key = "workshop", head = "Workshop", w = 70, align = "CENTER", text = function(i)
         local v = P():VersionOf(i.key)
         if not v then
-            return GW.Comm.peers[i.key] and ("|cff" .. Kit.Hex(C.dim) .. "old|r") or ""
+            return GW.Comm.peers[i.key] and ("|cff" .. Kit.Hex(C.dim) .. "?|r") or ""
         end
         local cmp = P().CompareVersions(v, GW.version)
         return "|cff" .. Kit.Hex(cmp < 0 and C.warn or C.good) .. v .. "|r" end,
