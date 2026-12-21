@@ -146,6 +146,28 @@ function P.CompareVersions(a, b)
     return 0
 end
 
+local function versionStep(v)
+    local a, b, c = tostring(v or ""):match("^(%d+)%.?(%d*)%.?(%d*)")
+    return (tonumber(a) or 0) * 100 + (tonumber(b) or 0) * 10 + (tonumber(c) or 0)
+end
+
+function P.VersionsBehind(mine, theirs)
+    return math.max(0, versionStep(theirs) - versionStep(mine))
+end
+
+local warned = false
+local function checkBehind(v)
+    if warned or P.VersionsBehind(GW.version, v) < 2 then return end
+    warned = true
+    C_Timer.After(8, function()
+        GW.Print(string.format("you're on version %s, but guildmates are on %s. Please update Forever Guild Workshop on CurseForge so your requests and orders keep syncing.",
+            tostring(GW.version), v))
+        if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo and ChatTypeInfo.RAID_WARNING then
+            RaidNotice_AddMessage(RaidWarningFrame, "Forever Guild Workshop is out of date: please update", ChatTypeInfo.RAID_WARNING)
+        end
+    end)
+end
+
 local function takeVersion(key, v, at)
     local s = store()
     at = tonumber(at)
@@ -155,6 +177,7 @@ local function takeVersion(key, v, at)
     local old = s.versions[key]
     if old and (old.at or 0) >= at then return false end
     s.versions[key] = { v = v, at = math.min(at, now() + FUTURE) }
+    if GW.Roster:Get(key) then checkBehind(v) end
     GW:Fire("PROFILES_CHANGED", key)
     return true
 end
@@ -378,5 +401,11 @@ GW:On("LOGIN", "profiles", function()
         GW.Comm:Send("P^v^" .. tostring(GW.version))
         GW.Comm:Send("P^ask")
         GW.QueryEventLog()
+    end)
+    C_Timer.After(50, function()
+        local s = store()
+        for key, v in pairs(s and s.versions or {}) do
+            if GW.Roster:Get(key) then checkBehind(v.v) end
+        end
     end)
 end)

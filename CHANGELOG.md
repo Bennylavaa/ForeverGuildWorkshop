@@ -1,5 +1,9 @@
 # Forever Guild Workshop
 
+## v1.0.8 (2026-12-20)
+
+- **Update reminder.** If guildmates are running a version of Forever Guild Workshop two or more releases newer than yours, you get a message in chat and on screen asking you to update, once per session.
+
 ## v1.0.7 (2026-12-20)
 
 - **Anyone can catch you up on requests.** A craft order, bank request or wanted post made while you were offline now reaches you as long as anyone who has it is online: the poster on any of their characters, or any guildmate running the addon. The poster's own characters answer first; others fill in only what's still missing, so it stays quiet.
