@@ -473,9 +473,7 @@ function Orders:Merge(o, by)
     local mine = orders[o.id]
     local changed = false
     if not mine then
-        local speaks = by == o.who or (o.to and by == o.to) or (o.cr and by == o.cr)
-            or (not o.to and o.st == "open" and self:CanCraft(o.item, by))
-        if speaks and Orders.IsActive(o, t) and o.who ~= m and o.cr ~= m and (o.to ~= m or by == o.who)
+        if GW.Roster:Get(by) and Orders.IsActive(o, t) and o.who ~= m and o.cr ~= m
             and openCount(o.who) < self.OPEN_PER then
             orders[o.id] = o
             changed = true
@@ -483,11 +481,9 @@ function Orders:Merge(o, by)
     elseif mine.who == o.who and o.to == mine.to and (o.at or 0) > (mine.at or 0)
         and (ACTIVE[o.st] and mine.who ~= m and mine.cr ~= m
             or o.st == "done" or o.st == "cancelled") then
-        local speaks = by == mine.who or (o.cr ~= nil and by == o.cr and (mine.cr == nil or mine.cr == o.cr)
-            and (not mine.to or mine.to == o.cr))
-        local forward = speaks and RANK[o.st] and RANK[mine.st] and RANK[o.st] > RANK[mine.st]
+        local forward = RANK[o.st] and RANK[mine.st] and RANK[o.st] > RANK[mine.st]
             and o.cr ~= nil and (mine.cr == nil or mine.cr == o.cr)
-        local cancel = o.st == "cancelled" and by == mine.who and ACTIVE[mine.st]
+        local cancel = o.st == "cancelled" and ACTIVE[mine.st]
         if forward or cancel then
             mine.st, mine.at = o.st, o.at
             if forward then mine.cr, mine.acc = o.cr, mine.acc or o.acc end
@@ -536,19 +532,15 @@ function Orders:OnAsk()
     if self.answerPending then return end
     self.answerPending = true
     local asked = now()
-    C_Timer.After(math.random(2, 10), function()
-        self.answerPending = false
+    local function answer(relay)
         local t, m, list = now(), me(), {}
         local heard = self.heardHave or {}
         local since = t - self.KEEP_DAYS * 86400
         for _, o in pairs(store() or {}) do
-            if Orders.IsActive(o, t) then
-                if o.who == m or o.cr == m or o.to == m then
-                    list[#list + 1] = o
-                elseif not o.to and o.st == "open" and (heard[o.id] or 0) < asked and self:CanCraft(o.item, m) then
-                    list[#list + 1] = o
-                end
-            elseif (o.st == "done" or o.st == "cancelled") and (o.who == m or o.cr == m) and (o.at or 0) >= since then
+            local close = (o.who == m or o.cr == m or o.to == m or (GW.Alts and GW.Alts:IsMine(o.who))) and true or false
+            local live = Orders.IsActive(o, t)
+                or ((o.st == "done" or o.st == "cancelled") and (o.at or 0) >= since)
+            if live and (close ~= relay) and (not relay or (heard[o.id] or 0) < asked) then
                 list[#list + 1] = o
             end
         end
@@ -562,6 +554,11 @@ function Orders:OnAsk()
             local o = list[i]
             send(wireOrder("have", o, { o.st, o.cr or "", o.acc and math.floor(o.acc) or "", math.floor(o.at or t), o.who }))
         end
+    end
+    C_Timer.After(math.random(2, 6), function() answer(false) end)
+    C_Timer.After(math.random(9, 18), function()
+        self.answerPending = false
+        answer(true)
     end)
 end
 

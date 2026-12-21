@@ -1,5 +1,10 @@
 # Forever Guild Workshop
 
+## v1.0.7 (2026-12-20)
+
+- **Anyone can catch you up on requests.** A craft order, bank request or wanted post made while you were offline now reaches you as long as anyone who has it is online: the poster on any of their characters, or any guildmate running the addon. The poster's own characters answer first; others fill in only what's still missing, so it stays quiet.
+- **Wanted posts get the 30-minute sync check** that craft orders and bank requests already have.
+
 ## v1.0.6 (2026-12-18)
 
 - **Ask members to get the addon.** Officers can right-click an online member who doesn't run Forever Guild Workshop, or use the button on their details card, to open chat with a friendly whisper asking them to get it. Press Enter to send it.

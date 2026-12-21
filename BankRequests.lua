@@ -169,7 +169,7 @@ function Req:Merge(r, by)
     local mine = reqs[r.id]
     if r.st == "declined" and not (r.by and self:IsOfficer(r.by)) then return false end
     if not mine then
-        if (by == r.who or self:IsOfficer(by)) and ACTIVE[r.st] and r.who ~= m and openCount(r.who) < perMember() then
+        if GW.Roster:Get(by) and ACTIVE[r.st] and r.who ~= m and openCount(r.who) < perMember() then
             reqs[r.id] = r
             return true
         end
@@ -179,7 +179,6 @@ function Req:Merge(r, by)
     if (mine.who == m or mine.by == m) and ACTIVE[r.st] then return false end
     if mine.who == m and r.st ~= "done" and r.st ~= "declined" then return false end
     if (r.at or 0) <= (mine.at or 0) or (RANK[r.st] or 0) <= (RANK[mine.st] or 0) then return false end
-    if not (by == mine.who or by == r.by or self:IsOfficer(by)) then return false end
     mine.st, mine.by, mine.at = r.st, r.by, r.at
     return true
 end
@@ -219,16 +218,14 @@ function Req:OnAsk()
     if self.answerPending then return end
     self.answerPending = true
     local asked = now()
-    C_Timer.After(math.random(3, 10), function()
-        self.answerPending = false
+    local function answer(relay)
         local m, list = me(), {}
-        local officer = self:IsOfficer(m)
         local heard = self.heardHave or {}
         local since = now() - self.KEEP_DAYS * 86400
         for _, r in pairs(store() or {}) do
             local live = ACTIVE[r.st] or (r.at or 0) >= since
-            if live and (r.who == m or r.by == m
-                    or (officer and (heard[r.id] or 0) < asked)) then
+            local close = (r.who == m or r.by == m or (GW.Alts and GW.Alts:IsMine(r.who))) and true or false
+            if live and close ~= relay and (not relay or (heard[r.id] or 0) < asked) then
                 list[#list + 1] = r
             end
         end
@@ -241,6 +238,11 @@ function Req:OnAsk()
             local r = list[i]
             send({ "B", "rh", r.id, r.item, r.n, r.st, r.by or "", b36(r.ts), b36(r.at), r.who, r.note or "" })
         end
+    end
+    C_Timer.After(math.random(2, 6), function() answer(false) end)
+    C_Timer.After(math.random(9, 18), function()
+        self.answerPending = false
+        answer(true)
     end)
 end
 

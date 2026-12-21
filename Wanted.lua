@@ -366,6 +366,8 @@ function Wanted:OnMessage(by, body)
         changed = self:Apply(f[2], { id = f[3], at = from36(f[4]) }, by) ~= nil
     elseif kind == "ask" then
         self:OnAsk()
+    elseif kind == "fp" then
+        self:OnFingerprint(tonumber(f[2]), tonumber(f[3]))
     elseif kind == "h" then
         local p = clean({ id = f[2], who = f[3], ts = from36(f[4]), at = from36(f[5]), st = f[6], fr = f[7], it = f[8], note = f[9] })
         if p then
@@ -376,7 +378,7 @@ function Wanted:OnMessage(by, body)
     elseif kind == "hc" then
         local p = self:Get(f[2] or "")
         local key = keyOf(f[3])
-        if p and key and (by == key or by == p.who) and key ~= me() then
+        if p and key and GW.Roster:Get(by) and key ~= me() then
             changed = self:Apply("c", { id = f[2], item = f[4], p = f[5], s = f[6], at = from36(f[7]) }, key) ~= nil
         end
     end
@@ -387,8 +389,9 @@ function Wanted:Merge(p, by)
     local posts, m = store(), me()
     if not posts then return false end
     local mine = posts[p.id]
+    if not GW.Roster:Get(by) then return false end
     if not mine then
-        if (by == p.who or isOfficer(by)) and Wanted.IsActive(p) and p.who ~= m and openCount(p.who) < self.OPEN_PER then
+        if Wanted.IsActive(p) and p.who ~= m and openCount(p.who) < self.OPEN_PER then
             posts[p.id] = p
             return true
         end
@@ -396,31 +399,61 @@ function Wanted:Merge(p, by)
     end
     if mine.who ~= p.who or (mine.who == m and not isOfficer(by)) then return false end
     if (RANK[p.st] or 0) <= (RANK[mine.st] or 0) or (p.at or 0) < (mine.at or 0) then return false end
-    if not (by == mine.who or isOfficer(by)) then return false end
     mine.st, mine.at = p.st, p.at
     return true
 end
 
+Wanted.FP_DAYS = 3
+
+function Wanted:Fingerprint()
+    local t, sum, n = now(), 0, 0
+    local since = t - self.FP_DAYS * 86400
+    local Hash, MOD = GW.Comm.Hash, GW.Comm.HASH_MOD
+    for id, p in pairs(store() or {}) do
+        if Wanted.IsActive(p, t) or (p.at or 0) >= since then
+            sum = (sum + Hash(id .. ":" .. (p.st or "") .. ":" .. math.floor(p.at or 0))) % MOD
+            n = n + 1
+        end
+    end
+    return sum, n
+end
+
+function Wanted:OnFingerprint(h, n)
+    self.lastAsk = now()
+    if not (h and n and store()) or self.fpPending then return end
+    local mh, mn = self:Fingerprint()
+    if mh == h and mn == n then return end
+    self.fpPending = true
+    local heardAt = now()
+    C_Timer.After(math.random(2, 8), function()
+        self.fpPending = false
+        if (self.askHeard or 0) >= heardAt then return end
+        GW.Comm:Send("W^ask", "GUILD")
+        self:OnAsk()
+    end)
+end
+
 function Wanted:OnAsk()
+    self.lastAsk, self.askHeard = now(), now()
     if self.answerPending then return end
     self.answerPending = true
     local asked = now()
-    C_Timer.After(math.random(4, 12), function()
-        self.answerPending = false
+    local function answer(relay)
         local m, t = me(), now()
-        local officer = isOfficer(m)
+        local A = GW.Alts
         local heard = self.heardHave or {}
         local posts, pledges = {}, {}
         local since = t - self.KEEP_DAYS * 86400
         for _, p in pairs(store() or {}) do
-            if (p.st == "done" or p.st == "cancelled") and (p.at or 0) >= since
-                and (p.who == m or (officer and (heard[p.id] or 0) < asked)) then
-                posts[#posts + 1] = p
-            end
-            if Wanted.IsActive(p, t) then
-                if p.who == m or (officer and (heard[p.id] or 0) < asked) then posts[#posts + 1] = p end
+            local own = (p.who == m or (A and A:IsMine(p.who))) and true or false
+            local active = Wanted.IsActive(p, t)
+            local live = active or ((p.st == "done" or p.st == "cancelled") and (p.at or 0) >= since)
+            local take = live and own ~= relay and (not relay or (heard[p.id] or 0) < asked)
+            if take then posts[#posts + 1] = p end
+            if active then
                 for k, list in pairs(p.c or {}) do
-                    if k == m or p.who == m then
+                    local pledger = k == m or (A and A:IsMine(k))
+                    if (relay and take) or (not relay and (own or pledger)) then
                         for id, x in pairs(list) do pledges[#pledges + 1] = { p, k, id, x } end
                     end
                 end
@@ -439,6 +472,11 @@ function Wanted:OnAsk()
             local p, k, id, x = unpack(pledges[i])
             send({ "W", "hc", p.id, k, id, x.p or 0, x.s or 0, b36(x.at) })
         end
+    end
+    C_Timer.After(math.random(3, 7), function() answer(false) end)
+    C_Timer.After(math.random(10, 20), function()
+        self.answerPending = false
+        answer(true)
     end)
 end
 
@@ -560,6 +598,16 @@ GW:On("LOGIN", "wanted", function()
     C_Timer.After(math.random(12, 22), function()
         Wanted:Prune()
         if GW.Comm and store() then GW.Comm:Send("W^ask", "GUILD") end
+        Wanted.lastAsk = now()
         Wanted:Changed()
+    end)
+    C_Timer.NewTicker(60, function()
+        if not (IsInGuild() and store() and Wanted.lastAsk) then return end
+        Wanted.nextAsk = Wanted.nextAsk or (1800 + math.random(0, 300))
+        if now() - Wanted.lastAsk >= Wanted.nextAsk then
+            Wanted.lastAsk, Wanted.nextAsk = now(), nil
+            local h, n = Wanted:Fingerprint()
+            GW.Comm:Send("W^fp^" .. h .. "^" .. n, "GUILD")
+        end
     end)
 end)
