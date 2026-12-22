@@ -162,9 +162,7 @@ local function checkBehind(v)
     C_Timer.After(8, function()
         GW.Print(string.format("you're on version %s, but guildmates are on %s. Please update Forever Guild Workshop on CurseForge so your requests and orders keep syncing.",
             tostring(GW.version), v))
-        if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo and ChatTypeInfo.RAID_WARNING then
-            RaidNotice_AddMessage(RaidWarningFrame, "Forever Guild Workshop is out of date: please update", ChatTypeInfo.RAID_WARNING)
-        end
+        GW.Kit.Banner("Forever Guild Workshop is out of date: please update")
     end)
 end
 

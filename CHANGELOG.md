@@ -1,5 +1,10 @@
 # Forever Guild Workshop
 
+## v1.0.9 (2026-12-22)
+
+- **Shift-click links everywhere.** Shift-click an item, recipe, reagent, order, bank request or wanted material on any tab to link it in chat. Links go into the chat box you're typing in, including WIM whisper windows.
+- **Fixed raid warning errors.** Guild alerts and the update reminder now use the addon's own on-screen text, so they no longer cause errors in the game's raid warnings.
+
 ## v1.0.8 (2026-12-20)
 
 - **Update reminder.** If guildmates are running a version of Forever Guild Workshop two or more releases newer than yours, you get a message in chat and on screen asking you to update, once per session.

@@ -647,9 +647,83 @@ function Kit.Rule(parent, c)
     return t
 end
 
-function Kit.Whisper(key)
-    local target = GW.Roster:WhisperTarget(key)
-    local text = "/w " .. target .. " "
+local function openChat(text)
     if ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat(text)
     elseif ChatFrame_OpenChat then ChatFrame_OpenChat(text) end
+end
+
+function Kit.InsertLink(link)
+    if type(link) ~= "string" or link == "" then return end
+    local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+    if focus and focus.takeLink then focus.takeLink(link) return end
+    local wim = rawget(_G, "WIM")
+    local box = type(wim) == "table" and wim.EditBoxInFocus
+    if box and box == focus and box.Insert then box:Insert(link) return end
+    local insert = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
+    if insert and insert(link) then return end
+    local active = (ChatFrameUtil and ChatFrameUtil.GetActiveWindow) or ChatEdit_GetActiveWindow
+    if insert and active and active() then return end
+    openChat(link)
+end
+
+local function spellLink(id)
+    local get = (C_Spell and C_Spell.GetSpellLink) or GetSpellLink
+    return (get and get(id)) or ("[" .. GW.Data.RecipeName(id) .. "]")
+end
+
+function Kit.LinkItem(id, again)
+    id = tonumber(id)
+    if not id or id <= 0 then return end
+    local ench = GW.Data.Enchant(id)
+    if ench then Kit.InsertLink(spellLink(ench)) return end
+    local _, link = ((C_Item and C_Item.GetItemInfo) or GetItemInfo)(id)
+    if link then Kit.InsertLink(link) return end
+    if again then return end
+    if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+    C_Timer.After(0.5, function() Kit.LinkItem(id, true) end)
+end
+
+function Kit.RecipeLink(info)
+    local _, link
+    if info.out then _, link = ((C_Item and C_Item.GetItemInfo) or GetItemInfo)(info.out) end
+    return link or spellLink(info.id)
+end
+
+function Kit.LinkRecipe(info)
+    if info.out then Kit.LinkItem(info.out) else Kit.InsertLink(spellLink(info.id)) end
+end
+
+function Kit.TryLink(id)
+    if not (id and IsShiftKeyDown()) then return false end
+    Kit.LinkItem(id)
+    return true
+end
+
+local banner
+function Kit.Banner(text, c)
+    if not banner then
+        banner = CreateFrame("Frame", nil, UIParent)
+        banner:SetFrameStrata("HIGH")
+        banner:SetSize(700, 60)
+        banner:SetPoint("TOP", 0, -190)
+        banner.text = Kit.Text(banner, 20, C.accent, { justify = "CENTER", wrap = true })
+        banner.text:SetPoint("TOP")
+        banner.text:SetWidth(700)
+        banner.text:SetShadowOffset(1, -1)
+        banner.text:SetShadowColor(0, 0, 0, 1)
+        banner:SetScript("OnUpdate", function(self, dt)
+            self.left = self.left - dt
+            if self.left <= 0 then self:Hide() else self:SetAlpha(math.min(1, self.left / 2)) end
+        end)
+    end
+    banner.text:SetText(text)
+    Kit.Color(banner.text, c or C.accent)
+    banner.left = 8
+    banner:SetAlpha(1)
+    banner:Show()
+end
+
+function Kit.Whisper(key)
+    local target = GW.Roster:WhisperTarget(key)
+    openChat("/w " .. target .. " ")
 end

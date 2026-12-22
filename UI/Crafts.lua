@@ -27,22 +27,6 @@ local function crafterSummary(keys, max)
     return text
 end
 
-local function linkFor(info)
-    if info.out then
-        local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-        local _, link = getInfo(info.out)
-        if link then return link end
-    end
-    if C_Spell and C_Spell.GetSpellLink then return C_Spell.GetSpellLink(info.id) end
-    if GetSpellLink then return GetSpellLink(info.id) end
-end
-
-local function insertLink(link)
-    if not link then return end
-    if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return end
-    if ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat(link)
-    elseif ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
-end
 
 local function showRecipeTooltip(owner, info, anchor)
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
@@ -111,7 +95,7 @@ local function build(parent)
         row.icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
         row.icon:SetScript("OnMouseUp", function()
             if row.item then
-                if IsShiftKeyDown() and row.info then insertLink(linkFor(row.info))
+                if IsShiftKeyDown() and row.info then Kit.LinkRecipe(row.info)
                 else view:Select(row.item.id) end
             end
         end)
@@ -145,7 +129,7 @@ local function build(parent)
     list:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -DETAIL_W, 0)
     list.isSelected = function(item) return item.id == view.selected end
     list.onClick = function(item, button, row)
-        if IsShiftKeyDown() and row.info then insertLink(linkFor(row.info)) return end
+        if IsShiftKeyDown() and row.info then Kit.LinkRecipe(row.info) return end
         view:Select(item.id)
     end
 
@@ -179,7 +163,7 @@ local function build(parent)
     local emptyTip = Kit.Text(empty, 11, C.faint, { justify = "CENTER", wrap = true })
     emptyTip:SetPoint("TOP", emptyText, "BOTTOM", 0, -10)
     emptyTip:SetWidth(DETAIL_W - 60)
-    emptyTip:SetText("Shift-click a recipe to link it in chat.")
+    emptyTip:SetText("Shift-click a recipe or reagent to link it in chat.")
 
     local body = CreateFrame("Frame", nil, card)
     body:SetAllPoints()
@@ -189,7 +173,7 @@ local function build(parent)
     bigIcon:EnableMouse(true)
     bigIcon:SetScript("OnEnter", function(self) if view.info then showRecipeTooltip(self, view.info, "ANCHOR_LEFT") end end)
     bigIcon:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    bigIcon:SetScript("OnMouseUp", function() if IsShiftKeyDown() and view.info then insertLink(linkFor(view.info)) end end)
+    bigIcon:SetScript("OnMouseUp", function() if IsShiftKeyDown() and view.info then Kit.LinkRecipe(view.info) end end)
     local rName = Kit.Text(body, 15, C.text, { wrap = true })
     rName:SetPoint("TOPLEFT", bigIcon, "TOPRIGHT", 12, -2)
     rName:SetWidth(DETAIL_W - 18 - 52 - 12 - 16)
@@ -233,6 +217,7 @@ local function build(parent)
             end
         end)
         r:SetScript("OnMouseUp", function(self)
+            if Kit.TryLink(self.itemID) then return end
             if self.itemID and GW.Bank and GW.Bank:CountOf(self.itemID) > 0 then UI:Open("bank", { item = self.itemID }) end
         end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -458,7 +443,7 @@ GW.API:RegisterRecipeAction("ask-guild", {
     label = "Ask guild", order = 20,
     enabled = function(recipe) return recipe and #(recipe.keys or {}) == 0 end,
     onClick = function(recipe)
-        local link = linkFor(recipe) or recipe.name
+        local link = Kit.RecipeLink(recipe)
         local text = "/g Can anyone craft " .. link .. "? "
         if ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat(text)
         elseif ChatFrame_OpenChat then ChatFrame_OpenChat(text) end

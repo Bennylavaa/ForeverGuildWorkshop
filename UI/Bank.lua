@@ -65,6 +65,7 @@ local function itemTooltip(frame, id, anchor)
         end
     end)
     frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame:SetScript("OnMouseUp", function() Kit.TryLink(id()) end)
 end
 
 local Price = {}
@@ -191,7 +192,7 @@ local function build(parent)
         row.icon = Kit.Icon(row, 28)
         row.icon:SetPoint("LEFT", 14, 0)
         itemTooltip(row.icon, function() return row.item and row.item.id end)
-        row.icon:SetScript("OnMouseUp", function() if row.item then view:Select(row.item) end end)
+        row.icon:SetScript("OnMouseUp", function() if row.item and not Kit.TryLink(row.item.id) then view:Select(row.item) end end)
         row.name = Kit.Text(row, 13, C.text)
         row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, 0)
         row.sub = Kit.Text(row, 10, C.faint)
@@ -297,7 +298,7 @@ local function build(parent)
         row.icon = Kit.Icon(row, 30)
         row.icon:SetPoint("LEFT", 14, 0)
         itemTooltip(row.icon, function() return row.item and row.item.item end)
-        row.icon:SetScript("OnMouseUp", function() if row.item then view:Select(row.item) end end)
+        row.icon:SetScript("OnMouseUp", function() if row.item and not Kit.TryLink(row.item.item) then view:Select(row.item) end end)
         row.name = Kit.Text(row, 13, C.text)
         row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, -1)
         row.sub = Kit.Text(row, 10, C.faint)
@@ -405,12 +406,7 @@ local function build(parent)
             cell:SetScript("OnLeave", function(self) Kit.Color(self.hover, { 1, 1, 1, 1 }, 0); GameTooltip:Hide() end)
             cell:SetScript("OnMouseUp", function(self)
                 if not self.e then return end
-                if IsShiftKeyDown() then
-                    local _, link = ((C_Item and C_Item.GetItemInfo) or GetItemInfo)(self.e.id)
-                    if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
-                    return
-                end
-                view:Select(self.e)
+                if not Kit.TryLink(self.e.id) then view:Select(self.e) end
             end)
             row.cells[i] = cell
         end
@@ -592,9 +588,10 @@ local function build(parent)
             or "Nobody has changed them yet: these are the defaults."))
     end
     lists.items.isSelected = function(e) return view.mode == "items" and view.sel.items == e.id end
-    lists.items.onClick = function(e) view:Select(e) end
+    lists.items.onClick = function(e) if not Kit.TryLink(e.id) then view:Select(e) end end
     lists.requests.isSelected = function(r) return view.sel.requests == (r.sys .. ":" .. r.id) end
-    lists.requests.onClick = function(r) view:Select(r) end
+    lists.requests.onClick = function(r) if not Kit.TryLink(r.item) then view:Select(r) end end
+    lists.ledger.onClick = function(e) Kit.TryLink(e.id) end
 
     local card = Kit.Panel(parent, C.panel, false)
     card:SetPoint("TOPRIGHT")
@@ -856,11 +853,7 @@ local function build(parent)
         end
         local buttons = {
             { "Request from bank", function() UI:RequestFromBank(id) end, true },
-            { "Link in chat", function()
-                local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-                local _, link = getInfo(id)
-                if link and ChatEdit_InsertLink and not ChatEdit_InsertLink(link) and ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
-            end },
+            { "Link in chat", function() Kit.LinkItem(id) end },
         }
         local Tools = GW.BankTools
         if Tools:CanUse() and e then

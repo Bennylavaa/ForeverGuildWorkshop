@@ -326,7 +326,9 @@ local function build(parent)
     recList:SetPoint("TOPLEFT", recHead, "BOTTOMLEFT", -4, -6)
     recList:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -10, 52)
     recList.onClick = function(item)
-        if item.id then UI:Open("crafts", item.id) end
+        if not item.id then return end
+        if IsShiftKeyDown() then Kit.LinkRecipe(Data:RecipeInfo(item.id)) return end
+        UI:Open("crafts", item.id)
     end
 
     local actionBar = CreateFrame("Frame", nil, body)

@@ -137,6 +137,7 @@ function Part.BuildCard(card, glow)
     bigIcon:EnableMouse(true)
     bigIcon:SetScript("OnEnter", function(self) if wc.post then itemTip(self, iconItem(wc.post)) end end)
     bigIcon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    bigIcon:SetScript("OnMouseUp", function() if wc.post then Kit.TryLink(iconItem(wc.post)) end end)
     local pName = Kit.Text(body, 15, C.text, { wrap = true })
     pName:SetPoint("TOPLEFT", bigIcon, "TOPRIGHT", 12, -2)
     pName:SetWidth(DETAIL_W - 18 - 52 - 12 - 16)
@@ -179,6 +180,7 @@ function Part.BuildCard(card, glow)
         r:EnableMouse(true)
         r:SetScript("OnEnter", function(self) itemTip(self, self.itemID) end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r:SetScript("OnMouseUp", function(self) Kit.TryLink(self.itemID) end)
         itemRows[i] = r
     end
     local giversHead = Kit.Heading(body, "Pledged by")
@@ -759,6 +761,7 @@ local function buildDialog()
             if id then d:AddItem(id, 1) end
         end
     end
+    d.add.edit.takeLink = onLink
     if type(ChatEdit_InsertLink) == "function" then hooksecurefunc("ChatEdit_InsertLink", onLink) end
     if ChatFrameUtil and type(ChatFrameUtil.InsertLink) == "function" then hooksecurefunc(ChatFrameUtil, "InsertLink", onLink) end
     return d

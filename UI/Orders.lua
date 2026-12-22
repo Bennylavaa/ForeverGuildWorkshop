@@ -123,6 +123,7 @@ local function build(parent)
     rule:SetPoint("BOTTOMLEFT", 10, 0)
     rule:SetPoint("BOTTOMRIGHT", -10, 0)
 
+    local function linkOrder(o) return Kit.TryLink(o.post and UI.WantedPart.IconItem(o.post) or o.item) end
     local list
     list = Kit.List(parent, ROW_H, function(row)
         row.icon = Kit.Icon(row, 30)
@@ -154,7 +155,7 @@ local function build(parent)
             end
         end)
         row.icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        row.icon:SetScript("OnMouseUp", function() if row.item then view:Select(row.item) end end)
+        row.icon:SetScript("OnMouseUp", function() if row.item and not linkOrder(row.item) then view:Select(row.item) end end)
     end, function(row, o)
         local w = row:GetWidth()
         if not w or w < 50 then w = (list:GetWidth() or 400) - 10 end
@@ -192,7 +193,7 @@ local function build(parent)
     list:SetPoint("TOPLEFT", cols, "BOTTOMLEFT", 0, -2)
     list:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -DETAIL_W, 0)
     list.isSelected = function(o) return o.id == view.selected and o.sys == view.sys end
-    list.onClick = function(o) view:Select(o) end
+    list.onClick = function(o) if not linkOrder(o) then view:Select(o) end end
 
     local card = Kit.Panel(parent, C.panel, false)
     card:SetPoint("TOPRIGHT")
@@ -240,6 +241,7 @@ local function build(parent)
         end
     end)
     bigIcon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    bigIcon:SetScript("OnMouseUp", function() if view.order then Kit.TryLink(view.order.item) end end)
     local oName = Kit.Text(body, 15, C.text, { wrap = true })
     oName:SetPoint("TOPLEFT", bigIcon, "TOPRIGHT", 12, -2)
     oName:SetWidth(DETAIL_W - 18 - 52 - 12 - 16)
@@ -309,6 +311,7 @@ local function build(parent)
             end
         end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r:SetScript("OnMouseUp", function(self) Kit.TryLink(self.itemID) end)
         needRows[i] = r
     end
     local needNote = Kit.Text(body, 11, C.faint, { wrap = true })

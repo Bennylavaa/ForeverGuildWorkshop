@@ -472,9 +472,7 @@ end
 
 local function alert(text)
     GW.Print(text)
-    if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
-        RaidNotice_AddMessage(RaidWarningFrame, text, ChatTypeInfo["GUILD"] or { r = 1, g = 0.8, b = 0.3 })
-    end
+    GW.Kit.Banner(text, GW.Kit.C.good)
     if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then PlaySound(SOUNDKIT.RAID_WARNING) end
 end
 
