@@ -1,5 +1,12 @@
 # Forever Guild Workshop
 
+## v1.1.0 (2026-12-26)
+
+- **Fixed people being listed as leaving twice.** Someone who left more than a day before you logged in showed up again in Comings and goings with your login time. Existing duplicates are cleaned up the next time you log in.
+- **Craft orders move on by themselves when mail arrives.** Take the materials or the finished item out of the mailbox and the order advances once everything is in your bags, also when it was sent from an alt.
+- **Enchanting in a trade finishes the order,** even when the materials are handed over in that same trade. An item in the enchant slot with no enchant put on it no longer counts.
+- **No more "No player named ... is currently playing" from syncing.** The addon stops syncing directly with someone once they log off.
+
 ## v1.0.9 (2026-12-22)
 
 - **Shift-click links everywhere.** Shift-click an item, recipe, reagent, order, bank request or wanted material on any tab to link it in chat. Links go into the chat box you're typing in, including WIM whisper windows.

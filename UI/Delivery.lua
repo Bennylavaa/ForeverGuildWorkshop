@@ -246,6 +246,17 @@ function Delivery:PaintTrade()
     bar:Show()
 end
 
+local function enchantOn(link, info, slot)
+    if not (link and link(slot)) then return false end
+    if not info then return true end
+    local v = { select(5, info(slot)) }
+    for i = 1, 3 do
+        if GW.IsSecret(v[i]) then return true end
+        if type(v[i]) == "string" and v[i] ~= "" then return true end
+    end
+    return false
+end
+
 local function snapshotTrade()
     if not trade then return end
     trade.mine, trade.theirs, trade.gave = {}, {}, {}
@@ -262,8 +273,9 @@ local function snapshotTrade()
     end
     trade.money = GetPlayerTradeMoney and GetPlayerTradeMoney() or 0
     local slot = TRADE_ENCHANT_SLOT or 7
-    trade.myEnchant = (GetTradePlayerItemLink and GetTradePlayerItemLink(slot)) ~= nil
-    trade.theirEnchant = (GetTradeTargetItemLink and GetTradeTargetItemLink(slot)) ~= nil
+    trade.myEnchant = enchantOn(GetTradePlayerItemLink, GetTradePlayerItemInfo, slot)
+    trade.theirEnchant = enchantOn(GetTradeTargetItemLink, GetTradeTargetItemInfo, slot)
+    trade.theirSlot = (GetTradeTargetItemLink and GetTradeTargetItemLink(slot)) ~= nil
 end
 
 local function idOf(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
@@ -284,6 +296,11 @@ local function tradeDone(t)
     end
     local list = Delivery:OrdersWith(t.partner)
     if #list == 0 then return end
+    local cast, castFits = t.cast or {}, false
+    for _, x in ipairs(list) do
+        local ench = x.role == "crafter" and Data.Enchant(x.o.item)
+        if ench and cast[ench] then castFits = true end
+    end
     local function effect(o, role)
         if role == "giver" then return nil end
         local reagent = {}
@@ -300,9 +317,16 @@ local function tradeDone(t)
             if id == o.item then gotItem = true end
         end
         local matsStep = o.st == "accepted" and o.mode == "mats"
-        if Orders.IsEnchant(o.item) and not matsStep then
+        local ench = Data.Enchant(o.item)
+        if ench then
             if role == "author" and t.myEnchant then return "done" end
-            if role == "crafter" and t.theirEnchant then return "done" end
+            if role == "crafter" then
+                if castFits then
+                    if cast[ench] and t.theirSlot then return "done" end
+                elseif t.theirEnchant then
+                    return "done"
+                end
+            end
         end
         if role == "author" then
             if gotItem then return "done" end
@@ -343,14 +367,21 @@ local function isTradeComplete(a, b)
 end
 
 GW:RegisterEvent("TRADE_SHOW", function()
-    local name = UnitName("NPC")
-    trade = { partner = name and GW.Roster:Resolve(name), mine = {}, theirs = {}, money = 0 }
+    local name, extra = UnitName("NPC")
+    if GW.IsSecret(name, extra) then name = nil end
+    local partner = name and GW.Roster:Resolve(name)
+    if name and not partner and type(extra) == "string" and extra ~= "" then partner = GW.Roster:Resolve(name .. " " .. extra) end
+    trade = { partner = partner, mine = {}, theirs = {}, money = 0, cast = {} }
     C_Timer.After(0.1, function() Delivery:PaintTrade() end)
 end)
 GW:RegisterEvent("TRADE_CLOSED", function() if tradeBar then tradeBar:Hide() end end)
 for _, ev in ipairs({ "TRADE_PLAYER_ITEM_CHANGED", "TRADE_TARGET_ITEM_CHANGED", "TRADE_ACCEPT_UPDATE", "TRADE_MONEY_CHANGED" }) do
     GW:RegisterEvent(ev, snapshotTrade)
 end
+GW:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spell)
+    if not trade or GW.IsSecret(unit, spell) or unit ~= "player" or not spell then return end
+    if TradeFrame and TradeFrame:IsShown() then trade.cast[spell] = true end
+end)
 GW:RegisterEvent("UI_INFO_MESSAGE", function(_, a, b)
     if trade and isTradeComplete(a, b) then
         local t = trade
@@ -525,6 +556,111 @@ end
 local function hookSend(to, subject) lastSend = { to = type(to) == "string" and to or "", subject = type(subject) == "string" and subject or "" } end
 if type(SendMail) == "function" then hooksecurefunc("SendMail", hookSend) end
 if C_Mail and type(C_Mail.SendMail) == "function" then hooksecurefunc(C_Mail, "SendMail", hookSend) end
+
+local function samePerson(a, b)
+    if not (a and b) then return false end
+    if a == b then return true end
+    return GW.Alts ~= nil and GW.Alts:Group(a) == GW.Alts:Group(b)
+end
+
+local function waitingOn(o, sender)
+    local m, st = GW.Roster:OwnKey(), Orders.StateOf(o)
+    if o.cr == m and st == "accepted" and o.mode == "mats" and samePerson(o.who, sender) then
+        return Orders:Needs(o), "mats"
+    end
+    if o.who == m and (st == "accepted" or st == "mats") and not Orders.IsEnchant(o.item) and samePerson(o.cr, sender) then
+        return { { itemID = o.item, need = o.n } }, "done"
+    end
+end
+
+local touched = {}
+local settle = GW.Debounce(1.5, function()
+    local list = touched
+    touched = {}
+    for id in pairs(list) do
+        local o = Orders:Get(id)
+        local needs, act
+        if o then needs, act = waitingOn(o, list[id]) end
+        if needs and #needs > 0 then
+            local all = true
+            for _, w in ipairs(needs) do
+                if ((o.got or {})[w.itemID] or 0) < w.need then all = false end
+            end
+            local what = Orders.ItemText(o.item)
+            if all then
+                if Orders:Act(id, act) then
+                    o.got = nil
+                    GW.Print(string.format("order for %s: %s.", what, act == "done" and "arrived in the mail, done" or "materials arrived in the mail"))
+                end
+            else
+                GW.Print(string.format("order for %s: part of %s arrived. It moves on when the rest does.", what,
+                    act == "done" and "it" or "the materials"))
+            end
+        end
+    end
+end)
+
+local function received(sender, itemID, n)
+    local list = {}
+    for _, o in pairs(Orders.Store() or {}) do list[#list + 1] = o end
+    table.sort(list, function(a, b)
+        if (a.ts or 0) ~= (b.ts or 0) then return (a.ts or 0) < (b.ts or 0) end
+        return a.id < b.id
+    end)
+    for _, o in ipairs(list) do
+        for _, w in ipairs(waitingOn(o, sender) or {}) do
+            if w.itemID == itemID and n > 0 then
+                o.got = o.got or {}
+                local take = math.min(n, w.need - (o.got[itemID] or 0))
+                if take > 0 then
+                    o.got[itemID] = (o.got[itemID] or 0) + take
+                    n = n - take
+                    touched[o.id] = sender
+                end
+            end
+        end
+    end
+    if next(touched) then settle() end
+end
+
+local function watchBags(sender, itemID, n, before, tries)
+    C_Timer.After(0.7, function()
+        if Orders.ItemCount(itemID) >= before + n then
+            received(sender, itemID, n)
+        elseif tries > 1 then
+            watchBags(sender, itemID, n, before, tries - 1)
+        end
+    end)
+end
+
+local function onTake(index, slot)
+    if not (GetInboxHeaderInfo and GetInboxItem) then return end
+    local _, _, from, _, _, _, _, _, _, returned = GetInboxHeaderInfo(index)
+    if GW.IsSecret(from, returned) or returned then return end
+    local sender = GW.Roster:Resolve(from)
+    if not sender then return end
+    local got = {}
+    for i = slot or 1, slot or (ATTACHMENTS_MAX_RECEIVE or 16) do
+        local _, id, _, count = GetInboxItem(index, i)
+        if id and not GW.IsSecret(id, count) then got[id] = (got[id] or 0) + (tonumber(count) or 1) end
+    end
+    for id, n in pairs(got) do
+        for _, o in pairs(Orders.Store() or {}) do
+            local wanted = false
+            for _, w in ipairs(waitingOn(o, sender) or {}) do wanted = wanted or w.itemID == id end
+            if wanted then
+                watchBags(sender, id, n, Orders.ItemCount(id), 8)
+                break
+            end
+        end
+    end
+end
+if type(TakeInboxItem) == "function" then
+    hooksecurefunc("TakeInboxItem", function(index, slot) GW.SafeCall(onTake, index, tonumber(slot) or 1) end)
+end
+if type(AutoLootMailItem) == "function" then
+    hooksecurefunc("AutoLootMailItem", function(index) GW.SafeCall(onTake, index) end)
+end
 
 GW:RegisterEvent("MAIL_SHOW", function() C_Timer.After(0.1, function() Delivery:PaintMail() end) end)
 GW:RegisterEvent("MAIL_CLOSED", function()

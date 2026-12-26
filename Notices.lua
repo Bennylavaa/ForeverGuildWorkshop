@@ -388,27 +388,59 @@ end
 
 N.claimed = {}
 
-local function log(kind, name, by, at, away, live)
+local function bare(name) return GW.Norm(tostring(name):match("^([^%-]+)") or name) end
+local function isLeave(k) return k == "leave" or k == "kick" end
+
+local function place(list, e)
+    local pos = 1
+    while list[pos] and (list[pos].t or 0) > e.t do pos = pos + 1 end
+    table.insert(list, pos, e)
+end
+
+local function log(kind, name, by, at, away, live, since)
     local s = store()
     if not s or not name then return false end
     at = at or now()
-    local n = GW.Norm(tostring(name):match("^([^%-]+)") or name)
-    for _, e in ipairs(s.comings) do
-        local same = e.k == kind or ((e.k == "leave" or e.k == "kick") and (kind == "leave" or kind == "kick"))
-        if same and GW.Norm(tostring(e.n):match("^([^%-]+)") or e.n) == n and math.abs((e.t or 0) - at) < 86400 then
-            if e.away and not away then e.k, e.by, e.t, e.away = kind, by, at, nil; GW:Fire("NOTICES_CHANGED") end
-            if live then e.live = true end
-            return false
+    local n = bare(name)
+    for i, e in ipairs(s.comings) do
+        if bare(e.n) == n then
+            local t = e.t or 0
+            local same = e.k == kind or (isLeave(e.k) and isLeave(kind))
+            if same and (math.abs(t - at) < 86400
+                or (away and since and t >= since)
+                or (e.away and not away and e.since and at >= e.since and at <= t)) then
+                if e.away and not away then
+                    e.k, e.by, e.t, e.away, e.since = kind, by, at, nil, nil
+                    table.remove(s.comings, i)
+                    place(s.comings, e)
+                    GW:Fire("NOTICES_CHANGED")
+                end
+                if live then e.live = true end
+                return false
+            end
+            if away and e.k == "join" then break end
         end
     end
-    local pos = 1
-    while s.comings[pos] and (s.comings[pos].t or 0) > at do pos = pos + 1 end
-    table.insert(s.comings, pos, { t = at, k = kind, n = name, by = by, away = away or nil, live = live or nil })
+    place(s.comings, { t = at, k = kind, n = name, by = by, away = away or nil, live = live or nil, since = away and since or nil })
     while #s.comings > 100 do table.remove(s.comings) end
     GW:Fire("NOTICES_CHANGED")
     return true
 end
 
+local function dropDoubles(list)
+    local last, dropped = {}, false
+    for i = #list, 1, -1 do
+        local e = list[i]
+        local n = bare(e.n)
+        if e.away and isLeave(e.k) and isLeave(last[n]) then
+            table.remove(list, i)
+            dropped = true
+        else
+            last[n] = e.k
+        end
+    end
+    if dropped then GW:Fire("NOTICES_CHANGED") end
+end
 function N:Comings() local s = store(); return s and s.comings or {} end
 
 local function shortName(full)
@@ -570,14 +602,16 @@ GW:On("ROSTER_UPDATED", "notices-away", function()
     if not s or #GW.Roster.keys == 0 then return end
     local here = {}
     for _, key in ipairs(GW.Roster.keys) do here[key] = true end
+    if not rosterChecked then dropDoubles(s.comings) end
     if not rosterChecked and s.lastKeys then
         rosterChecked = true
+        local since = math.max(0, (s.lastKeysAt or 0) - 7200)
         local gone = {}
         for key in pairs(s.lastKeys) do if not here[key] then gone[#gone + 1] = key end end
         if #gone > 0 and #gone <= 15 then
             C_Timer.After(45, function()
                 for _, key in ipairs(gone) do
-                    if not GW.Roster:Get(key) and log("leave", key, nil, loginAt - 60, true) then
+                    if not GW.Roster:Get(key) and log("leave", key, nil, loginAt - 60, true, nil, since) then
                         awayNews[#awayNews + 1] = { name = key, text = key .. " is no longer in the guild." }
                     end
                 end
@@ -586,7 +620,7 @@ GW:On("ROSTER_UPDATED", "notices-away", function()
         end
     end
     rosterChecked = true
-    s.lastKeys = here
+    s.lastKeys, s.lastKeysAt = here, now()
 end)
 
 GW:On("LOGIN", "notices", function()

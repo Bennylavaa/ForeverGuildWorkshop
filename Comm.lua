@@ -15,8 +15,23 @@ Comm.peers = {}
 Comm.lastSync = 0
 
 local queue, ticker = {}, nil
+local gone, whispered = {}, {}
+
+local function personOf(name) return GW.Norm(GW.Roster:Resolve(name) or name) end
+
+local function reachable(target)
+    if gone[personOf(target)] then return false end
+    local key = GW.Roster:Resolve(target)
+    local m = key and GW.Roster:Get(key)
+    if m and not m.online and GW.Now() - (Comm.peers[key] or 0) > 60 then return false end
+    return true
+end
 
 local function rawSend(msg, channel, target)
+    if channel == "WHISPER" then
+        if not target or not reachable(target) then return end
+        whispered[personOf(target)] = GetTime()
+    end
     if ChatThrottleLib and ChatThrottleLib.SendAddonMessage then
         ChatThrottleLib:SendAddonMessage("NORMAL", PREFIX, msg, channel, target)
     elseif C_ChatInfo and C_ChatInfo.SendAddonMessage then
@@ -28,7 +43,7 @@ end
 
 local function send(msg, channel, target)
     if not IsInGuild() then return end
-    if ChatThrottleLib then return rawSend(msg, channel, target) end
+    if ChatThrottleLib and channel ~= "WHISPER" then return rawSend(msg, channel, target) end
     queue[#queue + 1] = { msg, channel, target }
     if not ticker then
         ticker = C_Timer.NewTicker(0.2, function()
@@ -415,6 +430,7 @@ function Comm:OnMessage(msg, channel, sender)
     local key = GW.Roster:Resolve(sender)
     if not key then return end
     self.peers[key] = GW.Now()
+    gone[personOf(key)] = nil
     local kind, body = msg:match("^(%u)%^?(.*)$")
     if kind == "S" then
         self:OnSummary(key, sender, body)
@@ -485,6 +501,21 @@ if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
 elseif RegisterAddonMessagePrefix then
     RegisterAddonMessagePrefix(PREFIX)
 end
+
+GW:RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg)
+    if GW.IsSecret(msg) or not ERR_FRIEND_OFFLINE_S then return end
+    local a = GW.MatchFormat(msg, ERR_FRIEND_OFFLINE_S)
+    if a and a[1] then gone[personOf(a[1])] = true end
+end)
+
+local function hideOwnMiss(_, _, msg)
+    if GW.IsSecret(msg) or type(msg) ~= "string" or not ERR_CHAT_PLAYER_NOT_FOUND_S then return false end
+    local a = GW.MatchFormat(msg, ERR_CHAT_PLAYER_NOT_FOUND_S)
+    local at = a and a[1] and whispered[personOf(a[1])]
+    return (at and GetTime() - at < 10) and true or false
+end
+local addFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+if addFilter then addFilter("CHAT_MSG_SYSTEM", hideOwnMiss) end
 
 GW:RegisterEvent("CHAT_MSG_ADDON", function(_, prefix, msg, channel, sender)
     if prefix == PREFIX then Comm:OnMessage(msg, channel, sender) end
