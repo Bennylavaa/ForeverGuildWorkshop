@@ -47,9 +47,10 @@ local function build(parent)
     heading:SetPoint("LEFT", 18, 2)
     local count = Kit.Text(toolbar, 11, C.dim)
     count:SetPoint("LEFT", heading, "RIGHT", 10, -1)
-    local modes = Kit.Segmented(toolbar, { { "known", "Guild can make" }, { "missing", "Nobody makes" } },
+    local modes = Kit.Segmented(toolbar, { { "known", "Guild can make" }, { "cooldown", "Cooldowns" }, { "missing", "Nobody makes" } },
         function(id) view.mode = id; view.selected = nil; UI:Refresh() end, 24)
     modes:SetPoint("RIGHT", -14, 0)
+    count:SetPoint("RIGHT", modes, "LEFT", -8, 1)
     view.modes = modes
     modes:Select("known")
 
@@ -401,6 +402,8 @@ local function build(parent)
             list:SetEmptyText("Every recipe here has a crafter in the guild.", "Nice work.")
         elseif state.line and not Data.IsCraft(state.line) then
             list:SetEmptyText(Data.ProfName(state.line) .. " is a gathering profession.", "See who has it in the Members view.")
+        elseif self.mode == "cooldown" and state.query == "" then
+            list:SetEmptyText("No cooldown recipes here.", "Transmutes, Mooncloth and the like show up once a guildmate who knows them syncs.")
         elseif state.query ~= "" then
             list:SetEmptyText("Nothing matches \"" .. state.query .. "\".", "Try part of the name, or a crafter's name.")
         else

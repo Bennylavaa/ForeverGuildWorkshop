@@ -1,5 +1,13 @@
 # Forever Guild Workshop
 
+## v1.1.1 (2026-12-26)
+
+- **Cooldowns view in Crafting.** A new button shows only the recipes with a cooldown that the guild can make, with the ones somebody has ready at the top.
+- **Fixed recipes wrongly tagged as cooldowns.** Some enchanting recipes showed a cooldown they don't have.
+- **Transmutes link the transmute.** Shift-clicking one in Crafting or Members, or using Ask guild, no longer links the item it makes.
+- **Hover to see specs in the roster.** Point at the role icons, or anywhere on the row, to see someone's main spec, off spec and talent points.
+- **The mail and trade panels stay out of the way.** The "To mail" panel only shows at a mailbox, and no longer covers the trade window's buttons. You can drag either panel anywhere, and right-click it to put it back. Both have a cleaner look, and the mail panel shows what is missing from your bags. With TSM's mail window open, it can send the mail itself. The trade panel also shows when you trade an alt of the person on the order. It lists the materials owed and counts them as they go in, and one trade can cover the materials for several orders.
+
 ## v1.1.0 (2026-12-26)
 
 - **Fixed people being listed as leaving twice.** Someone who left more than a day before you logged in showed up again in Comings and goings with your login time. Existing duplicates are cleaned up the next time you log in.

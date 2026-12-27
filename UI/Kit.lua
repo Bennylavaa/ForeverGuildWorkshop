@@ -685,12 +685,12 @@ end
 
 function Kit.RecipeLink(info)
     local _, link
-    if info.out then _, link = ((C_Item and C_Item.GetItemInfo) or GetItemInfo)(info.out) end
+    if info.out and not GW.Data.IsTransmute(info.id) then _, link = ((C_Item and C_Item.GetItemInfo) or GetItemInfo)(info.out) end
     return link or spellLink(info.id)
 end
 
 function Kit.LinkRecipe(info)
-    if info.out then Kit.LinkItem(info.out) else Kit.InsertLink(spellLink(info.id)) end
+    if info.out and not GW.Data.IsTransmute(info.id) then Kit.LinkItem(info.out) else Kit.InsertLink(spellLink(info.id)) end
 end
 
 function Kit.TryLink(id)

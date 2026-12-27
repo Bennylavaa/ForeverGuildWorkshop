@@ -273,8 +273,28 @@ end
 
 local MODES = { { "roster", "Roster" }, { "stats", "Stats" }, { "news", "News" }, { "chat", "Chat" }, { "profile", "Profile" }, { "recruit", "Recruit" }, { "welcome", "Welcome" } }
 
-local function roleBadge(parent)
+local function specTooltip(owner, key)
+    local Ch = GW.Character
+    local m = GW.Roster:Get(key)
+    if not (Ch and m) then return end
+    local sp, main, off = Ch:SpecOf(key), Ch:SpecText(key), Ch:OffText(key)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local r, g, b = GW.ClassColor(m.class)
+    GameTooltip:AddLine(m.name, r, g, b)
+    GameTooltip:AddDoubleLine("Main spec", main or "not shared", 0.6, 0.6, 0.65, 1, 1, 1)
+    GameTooltip:AddDoubleLine("Off spec", off or "none", 0.6, 0.6, 0.65, 1, 1, 1)
+    if sp then
+        GameTooltip:AddLine(sp.picked and "They chose their main spec." or "Main spec is read from their talents.", 0.5, 0.5, 0.55)
+    end
+    GameTooltip:Show()
+end
+
+local function roleBadge(parent, onClick)
     local f = CreateFrame("Frame", nil, parent)
+    f:EnableMouse(true)
+    f:SetScript("OnEnter", function(self) if parent.item then specTooltip(self, parent.item.key) end end)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f:SetScript("OnMouseUp", function(_, button) if parent.item then onClick(parent.item, button, parent) end end)
     f.tex = f:CreateTexture(nil, "ARTWORK")
     f.tex:SetAllPoints()
     function f:SetRole(role, size, dim)
@@ -535,6 +555,8 @@ local function build(parent)
             GameTooltip:AddDoubleLine("Level " .. (m.level or "?"), m.rank or "", 0.8, 0.8, 0.85, 0.8, 0.8, 0.85)
             if m.online and m.zone then GameTooltip:AddLine(m.zone, 0.6, 0.85, 0.6) end
             local function line(k, v) if v and v ~= "" then GameTooltip:AddDoubleLine(k, v, 0.6, 0.6, 0.65, 1, 1, 1) end end
+            line("Main spec", GW.Character and GW.Character:SpecText(i.key))
+            line("Off spec", GW.Character and GW.Character:OffText(i.key))
             line("Professions", (profText(i.key)))
             local tMain, tOthers = GW.Alts:Group(i.key)
             if tMain ~= i.key then line("Alt of", tMain:match("^([^%-]+)") or tMain)
@@ -593,7 +615,7 @@ local function build(parent)
                 for k, e in ipairs(roles) do total = total + (e.off and 14 or 18) + (k > 1 and (e.off and 5 or 2) or 0) end
                 local px = x + math.floor((colW(c) - 8 - total) / 2)
                 for k, e in ipairs(roles) do
-                    local b = rs[k] or roleBadge(row)
+                    local b = rs[k] or roleBadge(row, function(...) list.onClick(...) end)
                     rs[k] = b
                     if k > 1 then px = px + (e.off and 5 or 2) end
                     local size = e.off and 14 or 18

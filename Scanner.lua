@@ -325,9 +325,8 @@ function Scanner.MarkWindowCooldowns()
     if not (T and T.GetAllRecipeIDs and T.GetRecipeCooldown) then return end
     for _, id in ipairs(T.GetAllRecipeIDs() or {}) do
         if not Data.IsCooldown(id) then
-            local ok, cooldown, isDay, _, maxCharges = pcall(T.GetRecipeCooldown, id)
-            if ok and not isSecret(cooldown) and ((type(cooldown) == "number" and cooldown > 0) or isDay
-                or (type(maxCharges) == "number" and maxCharges > 0)) then
+            local ok, cooldown = pcall(T.GetRecipeCooldown, id)
+            if ok and not isSecret(cooldown) and type(cooldown) == "number" and cooldown > Data.LONG_COOLDOWN then
                 Data.MarkCooldown(id)
             end
         end

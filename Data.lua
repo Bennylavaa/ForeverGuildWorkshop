@@ -293,20 +293,29 @@ Data.COOLDOWNS = {
     [17559] = true, [17560] = true, [17561] = true, [17562] = true,
     [17563] = true, [17564] = true, [17565] = true, [17566] = true,
     [25146] = true,
+    [1317279] = true,
 }
 
-local seenCooldown = {}
+local MOONCLOTH = 18560
+function Data.IsTransmute(id) return id ~= MOONCLOTH and Data.COOLDOWNS[id] == true end
+
+Data.LONG_COOLDOWN = 300
+local MAX_COOLDOWN = 40 * 86400
 function Data.IsCooldown(id)
     if not id then return false end
-    if Data.COOLDOWNS[id] or seenCooldown[id] then return true end
-    local m = GW.db and GW.db.meta[id]
-    return m ~= nil and m.cd == true
+    if Data.COOLDOWNS[id] then return true end
+    local seen = GW.db and GW.db.cooldowns
+    return seen ~= nil and seen[id] == true
 end
 
 function Data.MarkCooldown(id)
-    seenCooldown[id] = true
-    local m = GW.db.meta[id]
-    if m then m.cd = true else GW.db.meta[id] = { cd = true } end
+    GW.db.cooldowns = GW.db.cooldowns or {}
+    GW.db.cooldowns[id] = true
+end
+
+local function learnCooldown(id, ready)
+    local left = (tonumber(ready) or 0) - GW.Now()
+    if left > Data.LONG_COOLDOWN and left < MAX_COOLDOWN and not Data.IsCooldown(id) then Data.MarkCooldown(id) end
 end
 
 function Data:SetCooldowns(key, map)
@@ -316,7 +325,7 @@ function Data:SetCooldowns(key, map)
     local changed = false
     local old = rec.cd or {}
     for id, ready in pairs(map) do
-        seenCooldown[id] = true
+        learnCooldown(id, ready)
         if not old[id] or math.abs(old[id] - ready) > 60 then changed = true end
     end
     for id in pairs(old) do
@@ -482,6 +491,15 @@ function Data:RecipeRows(line, query, onlineOnly, mode)
     local function add(id, rline, keys)
         if seen[id] then return end
         seen[id] = true
+        local ready = 0
+        if mode == "cooldown" then
+            for _, key in ipairs(keys) do
+                local at = self:CooldownOf(key, id)
+                if at then learnCooldown(id, at) end
+                if at == 0 then ready = ready + 1 end
+            end
+            if not Data.IsCooldown(id) then return end
+        end
         local name = Data.RecipeName(id)
         if q and not name:lower():find(q, 1, true) then
             local out = self:RecipeInfo(id).out
@@ -499,7 +517,7 @@ function Data:RecipeRows(line, query, onlineOnly, mode)
             if m and m.online then online = online + 1 end
         end
         if onlineOnly and mode ~= "missing" and online == 0 then offline = offline + 1; return end
-        rows[#rows + 1] = { id = id, name = name, line = rline, keys = keys, online = online }
+        rows[#rows + 1] = { id = id, name = name, line = rline, keys = keys, online = online, ready = ready }
     end
 
     if mode == "missing" then
@@ -526,6 +544,7 @@ function Data:RecipeRows(line, query, onlineOnly, mode)
         end
     end
     table.sort(rows, function(a, b)
+        if (a.ready > 0) ~= (b.ready > 0) then return a.ready > 0 end
         if a.name ~= b.name then return a.name < b.name end
         return a.id < b.id
     end)
