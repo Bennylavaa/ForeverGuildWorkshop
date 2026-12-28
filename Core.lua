@@ -212,6 +212,12 @@ end
 
 local DEFAULTS = {
     tooltip = true,
+    whereLearn = true,
+    whereMats = true,
+    miniPins = true,
+    craftProfit = true,
+    lockpick = true,
+    tryOn = true,
     minimap = { hide = false, angle = 205 },
     showNoData = true,
     onlineOnly = false,
@@ -525,12 +531,16 @@ SlashCmdList.FOREVERGUILDWORKSHOP = function(msg)
         if GW.Setup then GW.Setup:Open() end
     elseif msg == "chatdebug" then
         if GW.Chat then GW.Chat:Debug() end
+    elseif msg == "tags" then
+        if GW.ChatTags then GW.ChatTags:Open() end
+    elseif msg == "extras" then
+        if GW.Extras then GW.Extras:Open() end
     elseif msg == "tour" then
         if GW.Tour then GW.Tour:Start() end
     elseif msg == "post" then
         GW.Print("post the recruitment ad from Guild > Recruit, or the reminder popup: the game only allows it from a click.")
     elseif msg == "help" then
-        GW.Print("/gw - open or close  |  /gw crafts  |  /gw members  |  /gw orders  |  /gw wanted  |  /gw bank  |  /gw ledger  |  /gw settings  |  /gw roster  |  /gw stats  |  /gw chat  |  /gw profile  |  /gw recruit  |  /gw welcome  |  /gw setup  |  /gw tour  |  /gw digest  |  /gw tax [percent]  |  /gw officerrank [n]  |  /gw sync  |  /gw peers  |  /gw scan  |  /gw tooltip  |  /gw minimap  |  /gw reset")
+        GW.Print("/gw - open or close  |  /gw crafts  |  /gw members  |  /gw orders  |  /gw wanted  |  /gw bank  |  /gw ledger  |  /gw settings  |  /gw roster  |  /gw stats  |  /gw chat  |  /gw tags  |  /gw extras  |  /gw profile  |  /gw recruit  |  /gw welcome  |  /gw setup  |  /gw tour  |  /gw digest  |  /gw tax [percent]  |  /gw officerrank [n]  |  /gw sync  |  /gw peers  |  /gw scan  |  /gw tooltip  |  /gw minimap  |  /gw reset")
     else
         if GW.UI then GW.UI:Toggle() end
     end

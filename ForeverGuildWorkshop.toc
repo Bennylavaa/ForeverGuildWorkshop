@@ -2,7 +2,7 @@
 ## Title: |cffFFC24DForever Guild Workshop|r
 ## Notes: Who in your guild crafts what, craft orders, the guild bank, the roster and guild chat on WoW Forever. Synced between guildmates running Forever Guild Workshop, and open to other addons.
 ## Author: Bennylavaa
-## Version: 1.1.1
+## Version: 1.1.2
 ## X-Curse-Project-ID: 1880256
 ## SavedVariables: ForeverGuildWorkshopDB
 ## IconTexture: Interface\AddOns\ForeverGuildWorkshop\Media\logo
@@ -25,6 +25,8 @@ Wanted.lua
 Profiles.lua
 Gear.lua
 Reagents.lua
+Prices.lua
+Sources.lua
 Alts.lua
 Character.lua
 Polls.lua
@@ -32,6 +34,7 @@ Newsletter.lua
 Notices.lua
 Nudge.lua
 Chat.lua
+ChatTags.lua
 
 
 UI\Kit.lua
@@ -52,3 +55,9 @@ UI\Digest.lua
 UI\Tour.lua
 UI\Setup.lua
 UI\Tooltip.lua
+UI\ChatTags.lua
+UI\MapPins.lua
+UI\MinimapPins.lua
+UI\Sources.lua
+UI\Lockpicking.lua
+UI\Extras.lua

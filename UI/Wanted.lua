@@ -790,7 +790,7 @@ function UI:OpenWantedDialog(opts)
 end
 
 GW.API:RegisterRecipeAction("wanted", {
-    label = "Request materials", order = 6,
+    label = "Request materials", short = "Materials", order = 6,
     enabled = function(recipe)
         if not recipe then return false end
         local info = recipe.id and Data:RecipeInfo(recipe.id)

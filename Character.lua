@@ -155,9 +155,25 @@ function Char.ReadMySpec()
     return p
 end
 
+local REAL_TZ = { -48, -44, -40, -38, -36, -32, -28, -24, -20, -16, -14, -12, -10, -8, -4, 0, 4, 8, 12, 14, 16, 18, 20,
+    22, 23, 24, 26, 28, 32, 35, 36, 38, 40, 42, 44, 48, 51, 52, 55, 56 }
+local isReal = {}
+for _, q in ipairs(REAL_TZ) do isReal[q] = true end
+
+function Char.StepTz(q, up)
+    q = tonumber(q) or 0
+    if up then
+        for _, v in ipairs(REAL_TZ) do if v > q then return v end end
+        return REAL_TZ[#REAL_TZ]
+    end
+    for i = #REAL_TZ, 1, -1 do if REAL_TZ[i] < q then return REAL_TZ[i] end end
+    return REAL_TZ[1]
+end
+
 function Char.MyTz()
-    local set = GW.settings.tz
-    if tonumber(set) then return tonumber(set) end
+    local set = tonumber(GW.settings.tz)
+    if set and isReal[set] then return set end
+    GW.settings.tz = nil
     local t = time()
     local loc, utc = date("*t", t), date("!*t", t)
     utc.isdst = loc.isdst
@@ -313,18 +329,34 @@ local function parseAtt(text)
     return text:match("^[a-z]+$") and #text <= 8 and mergeAtt(text) or nil
 end
 
-local function take(key, at, tz, sp, off, fr, main, att)
+local LOCKPICKING, LOCK_STEP = 633, 5
+local function parseLock(text)
+    local n = tonumber(text)
+    return n and n % 1 == 0 and n >= 1 and n <= 450 and n or nil
+end
+
+function Char.MyLock()
+    local _, class = UnitClass("player")
+    if class ~= "ROGUE" or not (C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID) then return nil end
+    local ok, info = pcall(C_SkillInfo.GetSkillLineInfoByID, LOCKPICKING)
+    local rank = ok and type(info) == "table" and info.rank
+    if GW.IsSecret(rank) or type(rank) ~= "number" or rank < 1 then return nil end
+    return parseLock(math.max(1, math.floor(rank / LOCK_STEP) * LOCK_STEP))
+end
+
+local function take(key, at, tz, sp, off, fr, main, att, lock)
     local s = store()
     at = tonumber(at)
     if not (s and key and at and at > 0) then return false end
     at = math.min(at, now() + FUTURE)
     local old = s.chars[key]
     if old and (old.at or 0) >= at then
+        if lock and not old.lock then old.lock = lock end
         local merged = mergeAtt(old.att, att)
         if merged ~= old.att then old.att = merged; GW:Fire("PROFILES_CHANGED", key); return true end
         return false
     end
-    s.chars[key] = { at = at, tz = tz, sp = sp, off = off, fr = fr, main = main, att = mergeAtt(old and old.att, att) }
+    s.chars[key] = { at = at, tz = tz, sp = sp, off = off, fr = fr, main = main, att = mergeAtt(old and old.att, att), lock = lock or (old and old.lock) }
     GW:Fire("PROFILES_CHANGED", key)
     return true
 end
@@ -465,6 +497,13 @@ function Char:AttuneIcons(key)
     return #parts > 0 and table.concat(parts, " ") or nil
 end
 
+function Char:LockOf(key)
+    if key and key == me() then return Char.MyLock() end
+    local s = store()
+    local e = s and key and s.chars[key]
+    return e and e.lock
+end
+
 local lastSent, lastText = 0, nil
 
 function Char:PublishMine(force)
@@ -475,13 +514,14 @@ function Char:PublishMine(force)
     sp = sp or (old and old.sp)
     local tz = Char.MyTz()
     local off, fr, main = Char.MyOff(), Char.MyFeral(), Char.MyMain()
-    local att = Char.MyAtt()
+    local att, lock = Char.MyAtt(), Char.MyLock()
     local text = (tz and tostring(tz) or "-") .. "^" .. (sp and table.concat(sp, ".") or "-")
         .. "^" .. (off or "-") .. "^" .. (fr or "-") .. "^" .. (main or "-") .. "^" .. (att or "-")
+        .. "^" .. (lock or "-")
     if not force and text == lastText then return end
     lastText, lastSent = text, now()
     local at = math.max(now(), (old and old.at or 0) + 1)
-    take(key, at, tz, sp, off, fr, main, att)
+    take(key, at, tz, sp, off, fr, main, att, lock)
     GW.Comm:Send("T^m^" .. b36(at) .. "^" .. text)
 end
 
@@ -494,7 +534,7 @@ function Char:Relay(from)
     for key, c in pairs(s.chars) do
         if key ~= m and (c.at or 0) > from and GW.Roster:Get(key) and not GW.Comm:OnlineWithWorkshop(key) then
             GW.Comm:Send(table.concat({ "T", "d", key, b36(c.at), c.tz and tostring(c.tz) or "-",
-                c.sp and table.concat(c.sp, ".") or "-", c.off or "-", c.fr or "-", c.main or "-", c.att or "-" }, "^"))
+                c.sp and table.concat(c.sp, ".") or "-", c.off or "-", c.fr or "-", c.main or "-", c.att or "-", c.lock or "-" }, "^"))
         end
     end
 end
@@ -513,8 +553,8 @@ function Char:OnMessage(by, body)
         local at, tz, sp, more = rest:match("^(%w+)%^([^%^]*)%^([^%^]*)(.*)$")
         if at then
             local t, s = parse(tz, sp)
-            local off, fr, main, att = more:match("^%^([^%^]*)%^?([^%^]*)%^?([^%^]*)%^?([^%^]*)")
-            take(key, tonumber(at, 36), t, s, parseOff(off), parseFr(fr), parseOff(main), parseAtt(att))
+            local off, fr, main, att, lock = more:match("^%^([^%^]*)%^?([^%^]*)%^?([^%^]*)%^?([^%^]*)%^?([^%^]*)")
+            take(key, tonumber(at, 36), t, s, parseOff(off), parseFr(fr), parseOff(main), parseAtt(att), parseLock(lock))
         end
     elseif sub == "ask" then
         if not ownPending then
@@ -540,7 +580,7 @@ function Char:OnMessage(by, body)
     end
 end
 
-for _, e in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED" }) do
+for _, e in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "SKILL_LINES_CHANGED" }) do
     GW:RegisterEvent(e, function() Char.PublishSoon() end)
 end
 

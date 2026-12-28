@@ -68,48 +68,7 @@ local function itemTooltip(frame, id, anchor)
     frame:SetScript("OnMouseUp", function() Kit.TryLink(id()) end)
 end
 
-local Price = {}
-local GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
-local SILVER = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
-local COPPER = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
-
-function Price.Short(c)
-    c = math.floor(tonumber(c) or 0)
-    local g, s, k = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
-    if g > 0 then
-        local gs = BreakUpLargeNumbers and BreakUpLargeNumbers(g) or tostring(g)
-        return s > 0 and (gs .. GOLD .. " " .. s .. SILVER) or (gs .. GOLD)
-    end
-    if s > 0 then return k > 0 and (s .. SILVER .. " " .. k .. COPPER) or (s .. SILVER) end
-    return k .. COPPER
-end
-
-function Price.Vendor(id)
-    local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-    if not info then return nil end
-    local sell = select(11, info(id))
-    return (sell and sell > 0) and sell or nil
-end
-
-function Price.Auction(id)
-    local api = rawget(_G, "TSM_API")
-    if api and api.GetCustomPriceValue then
-        local ok, v = pcall(api.GetCustomPriceValue, "dbmarket", "i:" .. id)
-        if ok and type(v) == "number" and v > 0 then return v, "TSM market value" end
-        ok, v = pcall(api.GetCustomPriceValue, "dbminbuyout", "i:" .. id)
-        if ok and type(v) == "number" and v > 0 then return v, "TSM min buyout" end
-    end
-    local A = rawget(_G, "Auctionator")
-    if A and A.API and A.API.v1 and A.API.v1.GetAuctionPriceByItemID then
-        local ok, v = pcall(A.API.v1.GetAuctionPriceByItemID, "Guild Workshop", id)
-        if ok and type(v) == "number" and v > 0 then return v, "Auctionator" end
-    end
-    return nil
-end
-
-function Price.HasAuctionSource()
-    return rawget(_G, "TSM_API") ~= nil or rawget(_G, "Auctionator") ~= nil
-end
+local Price = GW.Price
 
 local function build(parent)
     local view = { mode = "items", tab = 0, reqFilter = "open", ledgerFilter = "all", sel = {} }
@@ -1301,7 +1260,7 @@ hooksecurefunc(UI, "Refresh", paintTab)
 GW:On("BANK_REQUESTS_CHANGED", "bank-tab", paintTab)
 
 GW.API:RegisterRecipeAction("bank-request", {
-    label = "Request from bank", order = 7,
+    label = "Request from bank", short = "From bank", order = 7,
     enabled = function(recipe) return recipe and recipe.out ~= nil and Bank:CountOf(recipe.out) > 0 end,
     onClick = function(recipe) UI:RequestFromBank(recipe.out) end,
 })

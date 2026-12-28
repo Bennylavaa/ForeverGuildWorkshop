@@ -1919,16 +1919,15 @@ local function build(parent)
     tzAuto.tip = "Use your computer's clock (it follows daylight saving by itself)."
     local tzHint = Kit.Text(aBox, 10, C.faint)
     tzHint:SetPoint("TOPLEFT", tzDown, "BOTTOMLEFT", 0, -4)
-    local function tzStep(d)
-        local q = (GW.Character.MyTz() or 0) + d
-        GW.settings.tz = math.max(-48, math.min(56, q))
+    local function tzStep(up)
+        GW.settings.tz = GW.Character.StepTz(GW.Character.MyTz(), up)
         GW.Character:PublishMine()
         UI:Refresh()
     end
-    tzDown:SetScript("OnClick", function() tzStep(-2) end)
-    tzUp:SetScript("OnClick", function() tzStep(2) end)
+    tzDown:SetScript("OnClick", function() tzStep(false) end)
+    tzUp:SetScript("OnClick", function() tzStep(true) end)
     tzAuto:SetScript("OnClick", function() GW.settings.tz = nil; GW.Character:PublishMine(); UI:Refresh() end)
-    tzDown.tip, tzUp.tip = "Half an hour earlier.", "Half an hour later."
+    tzDown.tip, tzUp.tip = "The next timezone to the west.", "The next timezone to the east."
     local _, myClass = UnitClass("player")
     local Ch = GW.Character
     local msLabel = label(aBox, "Main spec and role", 12)
@@ -1967,6 +1966,13 @@ local function build(parent)
     local offHead = Kit.Text(cBox, 10, C.faint)
     offHead:SetText("OFFICERS")
     view.scaleRow = UI.ScaleRow(cBox)
+    view.tagButton = Kit.Button(cBox, "Chat tags...", 100, 22, "ghost")
+    view.tagButton.tip = "Choose what to show before guildmates' messages in guild and officer chat."
+    view.tagButton:SetScript("OnClick", function() GW.ChatTags:Open() end)
+    view.extraButton = Kit.Button(cBox, "Crafting extras...", 130, 22, "ghost")
+    view.extraButton:SetPoint("LEFT", view.tagButton, "RIGHT", 8, 0)
+    view.extraButton.tip = "Show or hide where to learn recipes, where to find materials, craft profit, lockpicking and trying gear on."
+    view.extraButton:SetScript("OnClick", function() GW.Extras:Open() end)
     local rerun = Kit.Button(cBox, "Run the setup again", 150, 24, "ghost")
     rerun:SetPoint("BOTTOMLEFT", cBox, "BOTTOMLEFT", 12, 12)
     rerun:SetScript("OnClick", function() if GW.Setup then GW.Setup:Open() end end)
@@ -2055,6 +2061,7 @@ local function build(parent)
         for _, w in ipairs({ view.scaleRow, overGuild, tipCheck, mapCheck, autoAlts, menSoundP, digestCheck }) do
             w:ClearAllPoints(); w:SetPoint("TOPLEFT", cBox, "TOPLEFT", 12, y); y = y - 26
         end
+        view.tagButton:ClearAllPoints(); view.tagButton:SetPoint("TOPLEFT", cBox, "TOPLEFT", 12, y); y = y - 26
         offHead:SetShown(off)
         for _, w in ipairs({ remind, helpWelcome, menOfficerP }) do w:SetShown(off) end
         if off then

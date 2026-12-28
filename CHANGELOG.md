@@ -1,5 +1,17 @@
 # Forever Guild Workshop
 
+## v1.1.2 (2026-12-28)
+
+- **Chat tags.** Guild and officer chat can show extra details before a guildmate's message: their main's name on alts, role icon, level, a murloc for their first week, and a cake around their birthday. A hammer can mark linked items and recipes that one of your characters can make. Each one has its own switch, all off to start with. Open them from Guild > Profile or with /gw tags. Only you see them.
+- **Only officers send bank requests by default.** This applies to guilds that have never changed their bank settings. Officers can switch it to Everyone in Bank > Settings. Guilds that have already saved their settings keep them.
+- **Only real timezones.** The timezone buttons no longer stop on ones that don't exist, like UTC-5:30. Anyone who had one of those saved goes back to their computer's clock.
+- **Where to learn a recipe.** Recipes have a "Where to learn" button that shows whether a trainer or a recipe item teaches them. With Questie installed it also lists the trainers, vendors, quests and drops, and can show them on your world map.
+- **Where to find materials.** With Questie installed, right-click a reagent (or click its map icon) to see who sells it, where to gather it and what drops it. Map shows every spot on your world map as colored dots: hover one to pick out the rest of its kind, click to set a waypoint, shift-click to remove. Nearby spots show on the minimap too.
+- **Craft profit.** With TSM or Auctionator, recipes show what the materials cost, what the result sells for and the profit after the auction house cut. You can sort recipes by profit.
+- **Lockpicking on lockboxes.** A locked box's tooltip shows which guild rogues can open it. Rogues share their skill once they are on this version.
+- **Ctrl-click to try gear on** in the dressing room, from recipes, orders and the guild bank.
+- Each of these can be turned off in Guild > Profile > Crafting extras, or with /gw extras.
+
 ## v1.1.1 (2026-12-26)
 
 - **Cooldowns view in Crafting.** A new button shows only the recipes with a cooldown that the guild can make, with the ones somebody has ready at the top.

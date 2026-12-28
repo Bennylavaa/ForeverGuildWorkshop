@@ -33,6 +33,7 @@ local function showRecipeTooltip(owner, info, anchor)
     if info.out and GameTooltip.SetItemByID then GameTooltip:SetItemByID(info.out)
     elseif GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(info.id)
     else GameTooltip:SetText(info.name) end
+    if Kit.CanTryOn(info.out) then GameTooltip:AddLine("Ctrl-click: try it on", 0.6, 0.6, 0.65) end
     GameTooltip:Show()
 end
 
@@ -65,6 +66,13 @@ local function build(parent)
     cWho:SetWidth(200)
     local cOn = Kit.Heading(cols, "Online")
     cOn:SetPoint("RIGHT", -22, 0)
+    local sorter = Kit.Button(cols, "Sort: name", 88, 18, "flat")
+    sorter:SetPoint("LEFT", cRecipe, "RIGHT", 10, 0)
+    sorter.tip = "Click to sort by name or by craft profit."
+    sorter:SetScript("OnClick", function()
+        GW.settings.craftSort = GW.settings.craftSort ~= "profit" and "profit" or nil
+        UI:Refresh()
+    end)
     local rule = Kit.Rule(cols, { 1, 1, 1, 0.07 })
     rule:SetPoint("BOTTOMLEFT", 10, 0)
     rule:SetPoint("BOTTOMRIGHT", -10, 0)
@@ -96,8 +104,7 @@ local function build(parent)
         row.icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
         row.icon:SetScript("OnMouseUp", function()
             if row.item then
-                if IsShiftKeyDown() and row.info then Kit.LinkRecipe(row.info)
-                else view:Select(row.item.id) end
+                if not Kit.TryRecipe(row.info) then view:Select(row.item.id) end
             end
         end)
     end, function(row, item)
@@ -120,6 +127,8 @@ local function build(parent)
             end
             sub[#sub + 1] = "|cfff9b84dcooldown|r" .. (ready > 0 and ("  ·  |cff5cdb78" .. ready .. " ready|r") or "")
         end
+        local deal = GW.settings.craftProfit ~= false and GW.Price.Craft(item.id)
+        if deal and deal.profit then sub[#sub + 1] = GW.Price.Signed(deal.profit) end
         row.sub:SetText(table.concat(sub, "  ·  "))
         row.who:SetText(crafterSummary(item.keys))
         local on = item.online or 0
@@ -130,7 +139,7 @@ local function build(parent)
     list:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -DETAIL_W, 0)
     list.isSelected = function(item) return item.id == view.selected end
     list.onClick = function(item, button, row)
-        if IsShiftKeyDown() and row.info then Kit.LinkRecipe(row.info) return end
+        if Kit.TryRecipe(row.info) then return end
         view:Select(item.id)
     end
 
@@ -164,7 +173,7 @@ local function build(parent)
     local emptyTip = Kit.Text(empty, 11, C.faint, { justify = "CENTER", wrap = true })
     emptyTip:SetPoint("TOP", emptyText, "BOTTOM", 0, -10)
     emptyTip:SetWidth(DETAIL_W - 60)
-    emptyTip:SetText("Shift-click a recipe or reagent to link it in chat.")
+    emptyTip:SetText("Shift-click a recipe or reagent to link it in chat. Ctrl-click gear to try it on.")
 
     local body = CreateFrame("Frame", nil, card)
     body:SetAllPoints()
@@ -174,7 +183,7 @@ local function build(parent)
     bigIcon:EnableMouse(true)
     bigIcon:SetScript("OnEnter", function(self) if view.info then showRecipeTooltip(self, view.info, "ANCHOR_LEFT") end end)
     bigIcon:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    bigIcon:SetScript("OnMouseUp", function() if IsShiftKeyDown() and view.info then Kit.LinkRecipe(view.info) end end)
+    bigIcon:SetScript("OnMouseUp", function() Kit.TryRecipe(view.info) end)
     local rName = Kit.Text(body, 15, C.text, { wrap = true })
     rName:SetPoint("TOPLEFT", bigIcon, "TOPRIGHT", 12, -2)
     rName:SetWidth(DETAIL_W - 18 - 52 - 12 - 16)
@@ -190,6 +199,11 @@ local function build(parent)
 
     local reagHead = Kit.Heading(body, "Reagents")
     reagHead:SetPoint("TOPLEFT", bigIcon, "BOTTOMLEFT", 0, -20)
+    local learn = Kit.Button(body, "Where to learn", 104, 20, "ghost")
+    learn:SetPoint("RIGHT", body, "RIGHT", -16, 0)
+    learn:SetPoint("TOP", bigIcon, "BOTTOM", 0, -14)
+    learn.tip = "See who teaches this recipe or where its scroll comes from."
+    learn:SetScript("OnClick", function() if view.selected then GW.Sources:OpenLearn(view.selected) end end)
     local reagRows = {}
     for i = 1, MAX_REAGENTS do
         local r = CreateFrame("Frame", nil, body)
@@ -206,6 +220,22 @@ local function build(parent)
         r.bank = Kit.Text(r, 10, C.faint, { justify = "RIGHT" })
         r.bank:SetPoint("RIGHT", -40, 0)
         r.bank:SetWidth(62)
+        r.find = CreateFrame("Button", nil, r)
+        r.find:SetSize(16, 16)
+        r.find:SetPoint("RIGHT", 0, 0)
+        local pin = r.find:CreateTexture(nil, "ARTWORK")
+        pin:SetAllPoints()
+        pin:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+        pin:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        pin:SetAlpha(0.7)
+        r.find:SetScript("OnEnter", function(self)
+            pin:SetAlpha(1)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Where to find it", 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        r.find:SetScript("OnLeave", function() pin:SetAlpha(0.7); GameTooltip:Hide() end)
+        r.find:SetScript("OnClick", function() GW.Sources:OpenItem(r.itemID) end)
         r:EnableMouse(true)
         r:SetScript("OnEnter", function(self)
             if self.itemID and GameTooltip.SetItemByID then
@@ -214,10 +244,12 @@ local function build(parent)
                 if GW.Bank and GW.Bank:CountOf(self.itemID) > 0 then
                     GameTooltip:AddLine("Click: see it in the guild bank", 0.6, 0.6, 0.65)
                 end
+                if GW.Sources:CanFind() then GameTooltip:AddLine("Right-click: where to find it", 0.6, 0.6, 0.65) end
                 GameTooltip:Show()
             end
         end)
-        r:SetScript("OnMouseUp", function(self)
+        r:SetScript("OnMouseUp", function(self, button)
+            if button == "RightButton" then GW.Sources:OpenItem(self.itemID) return end
             if Kit.TryLink(self.itemID) then return end
             if self.itemID and GW.Bank and GW.Bank:CountOf(self.itemID) > 0 then UI:Open("bank", { item = self.itemID }) end
         end)
@@ -227,6 +259,45 @@ local function build(parent)
     local noReag = Kit.Text(body, 11, C.faint, { wrap = true })
     noReag:SetPoint("TOPLEFT", reagHead, "BOTTOMLEFT", 0, -8)
     noReag:SetWidth(DETAIL_W - 34)
+
+    local money = CreateFrame("Frame", nil, body)
+    money:SetSize(DETAIL_W - 34, 32)
+    money:EnableMouse(true)
+    money.top = Kit.Text(money, 11, C.dim)
+    money.top:SetPoint("TOPLEFT")
+    money.top:SetPoint("RIGHT")
+    money.low = Kit.Text(money, 11, C.dim)
+    money.low:SetPoint("TOPLEFT", 0, -16)
+    money.low:SetPoint("RIGHT")
+    money:SetScript("OnEnter", function(self)
+        local deal = self.deal
+        if not deal then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("Craft profit", 1, 1, 1)
+        for _, p in ipairs(deal.parts) do
+            GameTooltip:AddDoubleLine((Data.ItemName(p.id) or "...") .. " x" .. p.n,
+                p.total and (GW.Price.Short(p.total) .. (p.from == "vendor" and "  (vendor)" or "")) or "no price", 0.8, 0.8, 0.82, 1, 1, 1)
+        end
+        GameTooltip:AddLine(" ")
+        if deal.source then GameTooltip:AddLine("Sale price: " .. deal.source, 0.6, 0.6, 0.65) end
+        GameTooltip:AddLine("Profit is after the auction house's 5% cut. The deposit isn't counted.", 0.6, 0.6, 0.65, true)
+        GameTooltip:Show()
+    end)
+    money:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    local function fillMoney(id)
+        local deal = GW.settings.craftProfit ~= false and GW.Price.Craft(id) or nil
+        money.deal = deal
+        money:SetShown(deal ~= nil)
+        if not deal then return false end
+        local priced = deal.missing < #deal.parts
+        money.top:SetText("Materials " .. (priced and GW.Price.Short(deal.cost) or "no prices")
+            .. (deal.sell and ("   ·   Sells for " .. GW.Price.Short(deal.sell)) or ""))
+        if deal.profit then money.low:SetText("Profit " .. GW.Price.Signed(deal.profit))
+        elseif deal.missing > 0 then money.low:SetText(deal.missing .. (deal.missing == 1 and " material has" or " materials have") .. " no price yet")
+        else money.low:SetText("No auction price for the result") end
+        return true
+    end
 
     local craftHead = Kit.Heading(body, "Crafters")
     local craftList = Kit.List(body, 28, function(row)
@@ -313,6 +384,12 @@ local function build(parent)
                     local c = qualityColor(Data.ItemQuality(e.itemID))
                     r.name:SetTextColor(c[1], c[2], c[3])
                 end
+                local find = GW.Sources:CanFind()
+                local shift = find and -20 or 0
+                r.find:SetShown(find)
+                r.count:SetPoint("RIGHT", -2 + shift, 0)
+                r.bank:SetPoint("RIGHT", -40 + shift, 0)
+                r.name:SetPoint("RIGHT", -104 + shift, 0)
                 r.count:SetText("×" .. (e.count or 1))
                 local held = GW.Bank and GW.Bank:CountOf(e.itemID) or 0
                 r.bank:SetText(held > 0 and ("|cff" .. Kit.Hex(C.good) .. "bank " .. held .. "|r") or "")
@@ -329,7 +406,11 @@ local function build(parent)
             noReag:Hide()
         end
         craftHead:ClearAllPoints()
-        if shownReag > 0 then
+        if fillMoney(id) then
+            money:ClearAllPoints()
+            money:SetPoint("TOPLEFT", reagRows[math.max(1, shownReag)], "BOTTOMLEFT", 0, -10)
+            craftHead:SetPoint("TOPLEFT", money, "BOTTOMLEFT", 0, -12)
+        elseif shownReag > 0 then
             craftHead:SetPoint("TOPLEFT", reagRows[shownReag], "BOTTOMLEFT", 0, -18)
         else
             craftHead:SetPoint("TOPLEFT", noReag, "BOTTOMLEFT", 0, -18)
@@ -361,27 +442,40 @@ local function build(parent)
         craftList:SetData(crafters)
         craftList:SetEmptyText("Nobody in the guild knows this yet.", "It may be a good one to learn.")
 
+        learn:SetShown(GW.Sources:CanLearn(id))
+
         for _, b in ipairs(actionButtons) do b:Hide() end
-        local x, y = 0, 0
+        local gap, defs = 6, GW.API:RecipeActions(info)
         local lineW = actionBar:GetWidth()
         if not lineW or lineW < 50 then lineW = (body:GetWidth() or 360) - 28 end
-        for i, def in ipairs(GW.API:RecipeActions(info)) do
-            local b = actionButtons[i]
-            if not b then
-                b = Kit.Button(actionBar, "", nil, 24, "ghost")
-                actionButtons[i] = b
+        local function measure(short)
+            local total, widest = gap * (#defs - 1), 0
+            for i, def in ipairs(defs) do
+                local b = actionButtons[i]
+                b:SetLabel(short and def.short or def.label)
+                b.need = math.max(40, math.ceil(b.label:GetStringWidth()) + 16)
+                b.tip = def.tooltip or (short and def.short and def.label) or nil
+                total, widest = total + b.need, math.max(widest, b.need)
             end
-            b:SetLabel(def.label)
-            b:SetWidth(math.max(60, math.ceil(b.label:GetStringWidth()) + 22))
+            return total, widest
+        end
+        for i = #actionButtons + 1, #defs do actionButtons[i] = Kit.Button(actionBar, "", nil, 26, "ghost") end
+        local total, widest = measure(false)
+        if total > lineW then total, widest = measure(true) end
+        local each = #defs > 0 and (lineW - gap * (#defs - 1)) / #defs or 0
+        local spare = #defs > 0 and math.max(0, lineW - total) / #defs or 0
+        local x, y = 0, 0
+        for i, def in ipairs(defs) do
+            local b = actionButtons[i]
+            b:SetWidth(widest <= each and each or math.min(lineW, b.need + spare))
             b.style = i == 1 and "primary" or "ghost"
             b:Paint()
-            b.tip = def.tooltip
-            if x > 0 and x + b:GetWidth() > lineW then x, y = 0, y + 30 end
+            if x > 0 and x + b:GetWidth() > lineW + 1 then x, y = 0, y + 30 end
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", x, -y)
             b:SetScript("OnClick", function() GW.SafeCall(def.onClick, info, crafters[1] and crafters[1].key) end)
             b:Show()
-            x = x + b:GetWidth() + 6
+            x = x + b:GetWidth() + gap
         end
         actionBar:SetHeight(y + 26)
     end
@@ -394,6 +488,22 @@ local function build(parent)
         if not hasCat then self.mode = "known" end
         local rows, offline = Data:RecipeRows(state.line, state.query, state.onlineOnly, self.mode)
         offline = offline or 0
+        local canSort = GW.settings.craftProfit ~= false and GW.Price.HasAuctionSource()
+        local byProfit = canSort and GW.settings.craftSort == "profit"
+        sorter:SetShown(canSort)
+        sorter:SetLabel(byProfit and "Sort: profit" or "Sort: name")
+        if byProfit then
+            local worth = {}
+            for _, r in ipairs(rows) do
+                local deal = GW.Price.Craft(r.id)
+                worth[r.id] = deal and deal.profit or -math.huge
+            end
+            table.sort(rows, function(x, y)
+                if worth[x.id] ~= worth[y.id] then return worth[x.id] > worth[y.id] end
+                if x.name ~= y.name then return x.name < y.name end
+                return x.id < y.id
+            end)
+        end
         list:SetData(rows, true)
         if #rows == 0 and offline > 0 then
             list:SetEmptyText(offline .. (offline == 1 and " recipe matches" or " recipes match") .. ", but no crafter is online.",

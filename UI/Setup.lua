@@ -206,12 +206,12 @@ local function build()
         w.tzHint:SetText((GW.settings.tz and "Set by hand" or "From your clock") .. (Ch.LocalTimeText and (", " .. (Ch.LocalTimeText(q) or "")) or ""))
     end
     f.tzPaint = tzPaint
-    local function tzStep(d)
-        GW.settings.tz = math.max(-48, math.min(56, (Ch.MyTz() or 0) + d))
+    local function tzStep(up)
+        GW.settings.tz = Ch.StepTz(Ch.MyTz(), up)
         Ch:PublishMine(); tzPaint()
     end
-    w.tzDown:SetScript("OnClick", function() tzStep(-2) end)
-    w.tzUp:SetScript("OnClick", function() tzStep(2) end)
+    w.tzDown:SetScript("OnClick", function() tzStep(false) end)
+    w.tzUp:SetScript("OnClick", function() tzStep(true) end)
     w.tzAuto:SetScript("OnClick", function() GW.settings.tz = nil; Ch:PublishMine(); tzPaint() end)
 
     w.profs = Kit.Text(A, 12, C.text, { wrap = true })

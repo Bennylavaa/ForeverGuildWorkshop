@@ -5,7 +5,7 @@ local Bank = GW.Bank
 local Config = {}
 GW.GuildConfig = Config
 
-Config.DEFAULTS = { officerRank = 1, fillers = "all", perMember = 10 }
+Config.DEFAULTS = { officerRank = 1, fillers = "officers", perMember = 10 }
 Config.MAX_RANK = 9
 Config.MAX_PER = 25
 local FILLERS = { all = true, officers = true }

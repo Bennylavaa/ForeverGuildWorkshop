@@ -327,7 +327,7 @@ local function build(parent)
     recList:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -10, 52)
     recList.onClick = function(item)
         if not item.id then return end
-        if IsShiftKeyDown() then Kit.LinkRecipe(Data:RecipeInfo(item.id)) return end
+        if Kit.TryRecipe(Data:RecipeInfo(item.id)) then return end
         UI:Open("crafts", item.id)
     end
 

@@ -580,7 +580,7 @@ GW:On("ORDERS_CHANGED", "orders-tab", function()
 end)
 
 GW.API:RegisterRecipeAction("request", {
-    label = "Request craft", order = 5,
+    label = "Request craft", short = "Craft", order = 5,
     enabled = function(recipe)
         return recipe and (recipe.out ~= nil or recipe.id ~= nil) and #(recipe.keys or {}) > 0
     end,

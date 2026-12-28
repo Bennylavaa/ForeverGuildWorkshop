@@ -693,9 +693,50 @@ function Kit.LinkRecipe(info)
     if info.out and not GW.Data.IsTransmute(info.id) then Kit.LinkItem(info.out) else Kit.InsertLink(spellLink(info.id)) end
 end
 
+function Kit.CanTryOn(id)
+    id = tonumber(id)
+    if GW.settings.tryOn == false or not id or id <= 0 or GW.Data.Enchant(id) then return false end
+    if C_Item and C_Item.IsDressableItemByID then
+        local ok, yes = pcall(C_Item.IsDressableItemByID, id)
+        return ok and yes and true or false
+    end
+    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local class = info and select(6, info(id))
+    return class == 2 or class == 4
+end
+
+function Kit.TryOn(id)
+    if not (IsControlKeyDown() and Kit.CanTryOn(id)) then return false end
+    local dress = DressUpItemLink or DressUpLink
+    if not dress then return false end
+    local _, link = ((C_Item and C_Item.GetItemInfo) or GetItemInfo)(id)
+    GW.SafeCall(dress, link or ("item:" .. id))
+    local room = rawget(_G, "DressUpFrame")
+    if room and room:IsShown() then
+        if not room.gwStrata then
+            room:HookScript("OnHide", function(self) if self.gwBack then self:SetFrameStrata(self.gwBack); self.gwBack = nil end end)
+            room.gwStrata = true
+        end
+        room.gwBack = room.gwBack or room:GetFrameStrata()
+        room:SetFrameStrata("DIALOG")
+        room:Raise()
+    end
+    return true
+end
+
 function Kit.TryLink(id)
-    if not (id and IsShiftKeyDown()) then return false end
+    if not id then return false end
+    if Kit.TryOn(id) then return true end
+    if not IsShiftKeyDown() then return false end
     Kit.LinkItem(id)
+    return true
+end
+
+function Kit.TryRecipe(info)
+    if not info then return false end
+    if Kit.TryOn(info.out) then return true end
+    if not IsShiftKeyDown() then return false end
+    Kit.LinkRecipe(info)
     return true
 end
 
