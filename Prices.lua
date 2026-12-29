@@ -10,6 +10,13 @@ local COPPER = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
 local KEEP = 120
 
 Price.CUT = 0.05
+Price.ORDERS = { "tsm-auc", "auc-tsm", "tsm", "auc" }
+Price.ORDER_NAMES = { ["tsm-auc"] = "TSM first", ["auc-tsm"] = "Auctionator first", tsm = "TSM only", auc = "Auctionator only" }
+
+function Price.Order()
+    local id = GW.settings and GW.settings.priceOrder
+    return Price.ORDER_NAMES[id] and id or Price.ORDERS[1]
+end
 
 function Price.Short(c)
     c = math.floor(tonumber(c) or 0)
@@ -51,12 +58,17 @@ local function auctionator(name, id)
 end
 
 function Price.Auction(id)
-    local v = tsm("dbmarket", id)
-    if v then return v, "TSM market value" end
-    v = tsm("dbminbuyout", id)
-    if v then return v, "TSM min buyout" end
-    v = auctionator("GetAuctionPriceByItemID", id)
-    if v then return v, "Auctionator" end
+    for kind in Price.Order():gmatch("%a+") do
+        if kind == "tsm" then
+            local v = tsm("dbmarket", id)
+            if v then return v, "TSM market value" end
+            v = tsm("dbminbuyout", id)
+            if v then return v, "TSM min buyout" end
+        else
+            local v = auctionator("GetAuctionPriceByItemID", id)
+            if v then return v, "Auctionator" end
+        end
+    end
     return nil
 end
 
@@ -65,7 +77,9 @@ function Price.FromVendor(id)
 end
 
 function Price.HasAuctionSource()
-    return rawget(_G, "TSM_API") ~= nil or rawget(_G, "Auctionator") ~= nil
+    local order = Price.Order()
+    return (order:find("tsm") and rawget(_G, "TSM_API") ~= nil)
+        or (order:find("auc") and rawget(_G, "Auctionator") ~= nil) or false
 end
 
 local buyCache, craftCache, cachedAt = {}, {}, 0
@@ -74,6 +88,13 @@ local function fresh()
     if t - cachedAt > KEEP then
         buyCache, craftCache, cachedAt = {}, {}, t
     end
+end
+
+function Price.StepOrder(by)
+    local at, n = 1, #Price.ORDERS
+    for i, id in ipairs(Price.ORDERS) do if id == Price.Order() then at = i end end
+    GW.settings.priceOrder = Price.ORDERS[(at - 1 + by) % n + 1]
+    buyCache, craftCache = {}, {}
 end
 
 function Price.Buy(id)

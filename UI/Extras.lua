@@ -21,6 +21,7 @@ local dialog
 
 local function refresh()
     for id, check in pairs(dialog.checks) do check:SetChecked(GW.settings[id] ~= false) end
+    dialog.source:SetText(GW.Price.ORDER_NAMES[GW.Price.Order()])
     local yes, no = "|cff" .. Kit.Hex(C.good) .. "found|r", "|cff" .. Kit.Hex(C.faint) .. "not found|r"
     dialog.note:SetText("Questie: " .. (GW.Sources:HasPlaces() and yes or no)
         .. "     TSM: " .. (rawget(_G, "TSM_API") and yes or no)
@@ -30,7 +31,7 @@ end
 local function build()
     local d = CreateFrame("Frame", NAME, UIParent)
     Kit.Scaled(d)
-    d:SetSize(W, 132 + #ROWS * STEP)
+    d:SetSize(W, 138 + (#ROWS + 1) * STEP)
     d:SetPoint("CENTER", 0, 40)
     d:SetFrameStrata("DIALOG")
     d:SetToplevel(true)
@@ -76,6 +77,28 @@ local function build()
         d.checks[id] = check
         y = y - STEP
     end
+
+    local label = Kit.Text(d, 12, C.text)
+    label:SetPoint("TOPLEFT", PAD + 21, y - 4)
+    label:SetText("Auction prices from")
+    local about = Kit.Text(d, 10, C.faint)
+    about:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
+    about:SetText("Your craft profit and bank list.")
+    local function step(by)
+        GW.Price.StepOrder(by)
+        refresh()
+        if GW.UI and GW.UI.Refresh then GW.UI:Refresh() end
+    end
+    local after = Kit.Button(d, ">", 24, 22, "ghost")
+    after:SetPoint("TOPRIGHT", -PAD, y - 4)
+    after:SetScript("OnClick", function() step(1) end)
+    d.source = Kit.Text(d, 11, C.accent, { justify = "CENTER" })
+    d.source:SetPoint("RIGHT", after, "LEFT", -4, 0)
+    d.source:SetWidth(112)
+    local before = Kit.Button(d, "<", 24, 22, "ghost")
+    before:SetPoint("RIGHT", d.source, "LEFT", -4, 0)
+    before:SetScript("OnClick", function() step(-1) end)
+    about:SetWidth(W - 2 * PAD - 21 - 178)
 
     d.note = Kit.Text(d, 10, C.dim)
     d.note:SetPoint("BOTTOMLEFT", PAD, 20)

@@ -453,20 +453,20 @@ local function build(parent)
     local setRows = {}
     local function settingRow(i, label, who)
         local r = CreateFrame("Frame", nil, settings)
-        r:SetHeight(52)
-        r:SetPoint("TOPLEFT", setIntro, "BOTTOMLEFT", 0, -14 - (i - 1) * 58)
+        r:SetHeight(46)
+        r:SetPoint("TOPLEFT", setIntro, "BOTTOMLEFT", 0, -12 - (i - 1) * 50)
         r:SetPoint("RIGHT", settings, "RIGHT", -18, 0)
         r.bg = Kit.Tex(r, "BACKGROUND", C.raised, 0.5)
         r.bg:SetAllPoints()
         Kit.Border(r, C.border, 0.6)
         r.label = Kit.Text(r, 12, C.text)
-        r.label:SetPoint("TOPLEFT", 12, -9)
+        r.label:SetPoint("TOPLEFT", 12, -7)
         r.label:SetText(label)
         r.who = Kit.Text(r, 9, C.faint)
         r.who:SetPoint("LEFT", r.label, "RIGHT", 8, -1)
         r.who:SetText(who:upper())
         r.desc = Kit.Text(r, 10, C.dim)
-        r.desc:SetPoint("BOTTOMLEFT", 12, 9)
+        r.desc:SetPoint("BOTTOMLEFT", 12, 7)
         r.desc:SetPoint("RIGHT", -150, 0)
         setRows[i] = r
         return r
@@ -512,8 +512,25 @@ local function build(parent)
         local n = math.max(0, math.min(Tax.MAX, Tax:Rate() + d))
         applied(Tax:Set(n))
     end)
+    view.priceRow = settingRow(5, "Bank tax prices", "officers")
+    stepper(view.priceRow, function(d)
+        local at = 1
+        for i, id in ipairs(Config.PRICES) do if id == Config:Get("prices") then at = i end end
+        applied(Config:Set({ prices = Config.PRICES[(at - 1 + d) % #Config.PRICES + 1] }))
+    end)
+    view.priceRow.plus:SetLabel(">")
+    view.priceRow.minus:SetLabel("<")
+    view.priceRow.value:SetFont(Kit.FONT, 11, "")
+    view.priceRow.value:SetWidth(112)
+    view.priceRow.desc:SetPoint("RIGHT", view.priceRow.minus, "LEFT", -10, 0)
+    view.priceText = {
+        ["tsm-auc"] = { Price.ORDER_NAMES["tsm-auc"], "TSM if it's under a day old, otherwise a recent Auctionator scan." },
+        ["auc-tsm"] = { Price.ORDER_NAMES["auc-tsm"], "A recent Auctionator scan, otherwise TSM if it's under a day old." },
+        tsm = { Price.ORDER_NAMES.tsm, "Only TSM, and only when it's under a day old." },
+        auc = { Price.ORDER_NAMES.auc, "Only Auctionator scans from today or yesterday." },
+    }
     local setFoot = Kit.Text(settings, 10, C.faint, { wrap = true })
-    setFoot:SetPoint("TOPLEFT", taxRow, "BOTTOMLEFT", 0, -12)
+    setFoot:SetPoint("TOPLEFT", view.priceRow, "BOTTOMLEFT", 0, -12)
     setFoot:SetPoint("RIGHT", -18, 0)
 
     local function paintSettings()
@@ -538,10 +555,15 @@ local function build(parent)
             or "Off: withdrawals are free.")
         taxRow:SetEditable(IsGuildLeader and IsGuildLeader() or false)
 
+        local source = view.priceText[Config:Get("prices")]
+        view.priceRow.value:SetText(source[1])
+        view.priceRow.desc:SetText(source[2])
+        view.priceRow:SetEditable(Config:CanEdit("prices"))
+
         local at, by = Config:SetAt()
         local me = GW.Roster:OwnKey()
         local you = (IsGuildLeader and IsGuildLeader()) and "You are the guild master: you can change all of these."
-            or Config:IsOfficer(me) and "You are an officer: you can change who sends requests and how many each member may have."
+            or Config:IsOfficer(me) and "You are an officer: you can change who sends requests, how many each member may have, and where tax prices come from."
             or "Only officers change these."
         setFoot:SetText(you .. "  " .. (at and ("Last changed " .. GW.Ago(at) .. (by and (" by " .. nameOf(by)) or "") .. ".")
             or "Nobody has changed them yet: these are the defaults."))

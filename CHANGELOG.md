@@ -1,5 +1,11 @@
 # Forever Guild Workshop
 
+## v1.1.3 (2026-12-29)
+
+- **Choose where bank tax prices come from.** Officers and the guild master can pick TSM first, Auctionator first, TSM only or Auctionator only in Bank > Settings, for the whole guild. It starts on TSM first.
+- **Choose your own auction prices.** Craft profit and the bank list can use TSM first, Auctionator first, or only one of them. This is just for you: pick it in Guild > Profile > Crafting extras, or with /gw extras.
+- **Bank tax only uses recent prices.** TSM's data has to be less than a day old, and Auctionator needs a scan from today or yesterday (it was 3 days). Prices an officer sets by hand still win, and prices already recorded don't change.
+
 ## v1.1.2 (2026-12-28)
 
 - **Chat tags.** Guild and officer chat can show extra details before a guildmate's message: their main's name on alts, role icon, level, a murloc for their first week, and a cake around their birthday. A hammer can mark linked items and recipes that one of your characters can make. Each one has its own switch, all off to start with. Open them from Guild > Profile or with /gw tags. Only you see them.

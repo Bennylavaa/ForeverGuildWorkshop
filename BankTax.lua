@@ -79,7 +79,8 @@ function Tax:OnAsk()
     end)
 end
 
-Tax.FRESH_DAYS = 3
+Tax.FRESH_DAYS = 1
+Tax.TSM_FRESH = 86400
 local KEEP_PER_ITEM = 6
 local REFRESH = 86400
 local PRICE_MAX = 200
@@ -150,7 +151,36 @@ function Tax.FreshAuctionPrice(id)
     if ok2 and tonumber(p) and p > 0 then return math.floor(p) end
 end
 
+local LOADER, MARKET = "TSM_APPHELPER_LOAD_DATA", "AUCTIONDB_NON_COMMODITY_SCAN_STAT"
+local tsmTimes, listening = {}, false
+
+local function listenToTSM()
+    if listening or type(rawget(_G, LOADER)) ~= "function" then return end
+    listening = true
+    hooksecurefunc(LOADER, function(tag, realm, data)
+        if tag ~= MARKET or type(realm) ~= "string" or type(data) ~= "string" then return end
+        tsmTimes[realm] = tonumber(data:sub(1, 80):match("downloadTime=(%d+)"))
+    end)
+end
+listenToTSM()
+GW:RegisterEvent("ADDON_LOADED", function(_, name)
+    if name == "TradeSkillMaster" then listenToTSM() end
+end)
+
+function Tax.TSMAge()
+    local side = UnitFactionGroup("player")
+    local mine = ((GetRealmName and GetRealmName() or "") .. "-" .. (side or "")):lower()
+    local oldest
+    for realm, at in pairs(tsmTimes) do
+        if realm:lower() == mine then return math.max(0, now() - at) end
+        if side and realm:sub(-#side) == side and (not oldest or at < oldest) then oldest = at end
+    end
+    return oldest and math.max(0, now() - oldest) or nil
+end
+
 function Tax.TSMPrice(id)
+    local age = Tax.TSMAge()
+    if not age or age > Tax.TSM_FRESH then return nil end
     local T = rawget(_G, "TSM_API")
     if not (type(T) == "table" and T.GetCustomPriceValue) then return nil end
     local ok, p = pcall(T.GetCustomPriceValue, "dbmarket", "i:" .. id)
@@ -158,11 +188,14 @@ function Tax.TSMPrice(id)
 end
 
 function Tax.MarketPrice(id)
-    local p = Tax.FreshAuctionPrice(id)
-    if p then return p, "a" end
-    p = Tax.TSMPrice(id)
-    if p then return p, "t" end
+    for kind in GW.GuildConfig:Get("prices"):gmatch("%a+") do
+        local p
+        if kind == "tsm" then p = Tax.TSMPrice(id) else p = Tax.FreshAuctionPrice(id) end
+        if p then return p, kind == "tsm" and "t" or "a" end
+    end
 end
+
+function Tax.FirstSource() return GW.GuildConfig:Get("prices"):sub(1, 3) == "tsm" and "t" or "a" end
 
 local function encode(id, x)
     local kind = x.c and "c" or (x.s == "t" and "t" or "m")
@@ -208,12 +241,15 @@ function Tax:ShareMarket()
         if (e.t or 0) < since or #out >= 40 then break end
         if e.ty == "w" and e.k ~= 0 and e.id and not seen[e.id] then
             seen[e.id] = true
-            local newest = 0
-            for _, x in ipairs(pb[e.id] or {}) do if not x.c and x.at > newest then newest = x.at end end
-            if now() - newest >= REFRESH then
+            local newest, kind = 0, nil
+            for _, x in ipairs(pb[e.id] or {}) do
+                if not x.c and x.at > newest then newest, kind = x.at, x.s == "t" and "t" or "a" end
+            end
+            local old, first = now() - newest >= REFRESH, Tax.FirstSource()
+            if old or kind ~= first then
                 local p, src = Tax.MarketPrice(e.id)
                 local at = now()
-                if p and keepPrice(e.id, p, at, me, false, src) then out[#out + 1] = { e.id, { p = p, at = at, by = me, s = src } } end
+                if p and (old or src == first) and keepPrice(e.id, p, at, me, false, src) then out[#out + 1] = { e.id, { p = p, at = at, by = me, s = src } } end
             end
         end
     end
@@ -223,6 +259,8 @@ function Tax:ShareMarket()
     end
 end
 Tax.ShareSoon = GW.Debounce(5, function() GW.SafeCall(Tax.ShareMarket, Tax) end)
+
+GW:On("GUILD_CONFIG_CHANGED", "bank-tax", function() if Tax:On() then Tax:ShareSoon() end end)
 
 function Tax:NewestPrice()
     local n = 0

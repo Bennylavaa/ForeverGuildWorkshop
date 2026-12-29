@@ -5,10 +5,13 @@ local Bank = GW.Bank
 local Config = {}
 GW.GuildConfig = Config
 
-Config.DEFAULTS = { officerRank = 1, fillers = "officers", perMember = 10 }
+Config.DEFAULTS = { officerRank = 1, fillers = "officers", perMember = 10, prices = "tsm-auc" }
 Config.MAX_RANK = 9
 Config.MAX_PER = 25
 local FILLERS = { all = true, officers = true }
+Config.PRICES = { "tsm-auc", "auc-tsm", "tsm", "auc" }
+local PRICES = {}
+for i, id in ipairs(Config.PRICES) do PRICES[id] = i end
 local FUTURE = 300
 local now = GW.Now
 
@@ -53,15 +56,19 @@ function Config:Take(v, by)
     local at, rankAt = tonumber(v.at), tonumber(v.rankAt) or 0
     if not (rank and per and FILLERS[v.fillers] and at and at > 0) then return false end
     at, rankAt = math.min(at, now() + FUTURE), math.min(rankAt, now() + FUTURE)
+    local prices = PRICES[v.prices] and v.prices or nil
+    local pricesAt = prices and math.min(tonumber(v.pricesAt) or 0, now() + FUTURE) or 0
     local old = s.config or {}
-    if (old.at or 0) >= at and rankAt <= (old.rankAt or 0) then return false end
+    if (old.at or 0) >= at and rankAt <= (old.rankAt or 0) and pricesAt <= (old.pricesAt or 0) then return false end
     local c = {
         officerRank = old.officerRank or self.DEFAULTS.officerRank, rankAt = old.rankAt or 0,
         fillers = old.fillers or self.DEFAULTS.fillers, perMember = old.perMember or self.DEFAULTS.perMember,
+        prices = old.prices, pricesAt = old.pricesAt or 0,
         at = old.at, by = old.by,
     }
     if at > (c.at or 0) then c.fillers, c.perMember, c.at, c.by = v.fillers, per, at, by end
     if rankAt > c.rankAt then c.officerRank, c.rankAt = rank, rankAt end
+    if pricesAt > c.pricesAt then c.prices, c.pricesAt = prices, pricesAt end
     s.config = c
     GW:Fire("GUILD_CONFIG_CHANGED")
     if GW.BankRequests then GW.BankRequests:Changed() end
@@ -72,7 +79,7 @@ function Config:Publish()
     local c = store()
     if not (c and c.at) then return end
     Bank.Send(table.concat({ "B", "cfg", c.officerRank, c.fillers, c.perMember, Bank.b36(c.at),
-        Bank.b36(c.rankAt or 0), c.by or "" }, "^"))
+        Bank.b36(c.rankAt or 0), c.by or "", self:Get("prices"), Bank.b36(c.pricesAt or 0) }, "^"))
 end
 
 function Config:Set(changes)
@@ -91,6 +98,8 @@ function Config:Set(changes)
         perMember = changes.perMember or self:Get("perMember"),
         at = math.max(t, (c.at or 0) + 1),
         rankAt = changes.officerRank and math.max(t, (c.rankAt or 0) + 1) or (c.rankAt or 0),
+        prices = changes.prices or self:Get("prices"),
+        pricesAt = changes.prices and math.max(t, (c.pricesAt or 0) + 1) or (c.pricesAt or 0),
     }
     if not self:Take(v, GW.Roster:OwnKey()) then return false, "Those settings are not valid." end
     self:Publish()
@@ -100,9 +109,9 @@ end
 local pending
 function Config:OnMessage(by, f)
     local v = { officerRank = f[2], fillers = f[3], perMember = f[4], at = Bank.from36(f[5]),
-                rankAt = Bank.from36(f[6]) }
+                rankAt = Bank.from36(f[6]), prices = f[8], pricesAt = f[9] and Bank.from36(f[9]) or 0 }
     local c = store()
-    if pending and v.at and c and v.at >= (c.at or 0) then pending = nil end
+    if pending and v.at and c and v.at >= (c.at or 0) and (v.pricesAt or 0) >= (c.pricesAt or 0) then pending = nil end
     local who = (f[7] and f[7] ~= "") and GW.Roster:Resolve(f[7]) or by
     if not (who and self:IsOfficer(who)) then return end
     self:Take(v, who)

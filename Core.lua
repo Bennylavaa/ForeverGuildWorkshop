@@ -216,6 +216,7 @@ local DEFAULTS = {
     whereMats = true,
     miniPins = true,
     craftProfit = true,
+    priceOrder = "tsm-auc",
     lockpick = true,
     tryOn = true,
     minimap = { hide = false, angle = 205 },
