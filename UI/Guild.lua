@@ -310,6 +310,14 @@ end
 
 local function build(parent)
     local view = { mode = "roster", sort = "rank", asc = true, chatKind = "guild" }
+    do
+        local saved = GW.settings.rosterSort
+        if type(saved) == "table" then
+            local ok = saved.key == "name"
+            for _, c in ipairs(shownCols()) do ok = ok or c.key == saved.key end
+            if ok then view.sort, view.asc = saved.key, saved.asc and true or false end
+        end
+    end
     view.tour = {}
     local panels = {}
 
@@ -418,6 +426,7 @@ local function build(parent)
         b:SetScript("OnClick", function(self)
             if self.dragged then self.dragged = nil; return end
             if view.sort == self.key then view.asc = not view.asc else view.sort, view.asc = self.key, true end
+            GW.settings.rosterSort = { key = view.sort, asc = view.asc }
             UI:Refresh()
         end)
         b:SetScript("OnMouseDown", function(self, button)

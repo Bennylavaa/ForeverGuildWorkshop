@@ -1,5 +1,10 @@
 # Forever Guild Workshop
 
+## v1.1.4 (2026-12-29)
+
+- **Stack numbers are easier to read** in the guild bank's grid view: bigger, white and outlined.
+- **The roster remembers how you sort it.** Click a column, like level, and it stays sorted that way the next time you log in.
+
 ## v1.1.3 (2026-12-29)
 
 - **Choose where bank tax prices come from.** Officers and the guild master can pick TSM first, Auctionator first, TSM only or Auctionator only in Bank > Settings, for the whole guild. It starts on TSM first.
