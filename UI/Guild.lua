@@ -1982,6 +1982,10 @@ local function build(parent)
     view.extraButton:SetPoint("LEFT", view.tagButton, "RIGHT", 8, 0)
     view.extraButton.tip = "Show or hide where to learn recipes, where to find materials, craft profit, lockpicking and trying gear on."
     view.extraButton:SetScript("OnClick", function() GW.Extras:Open() end)
+    view.inviteSet = Kit.Button(cBox, "Invites...", 74, 22, "ghost")
+    view.inviteSet:SetPoint("LEFT", view.extraButton, "RIGHT", 8, 0)
+    view.inviteSet.tip = "Get told when someone whispers for a guild invite, and add Guild invite to right-click menus."
+    view.inviteSet:SetScript("OnClick", function() GW.Invites:Open() end)
     local rerun = Kit.Button(cBox, "Run the setup again", 150, 24, "ghost")
     rerun:SetPoint("BOTTOMLEFT", cBox, "BOTTOMLEFT", 12, 12)
     rerun:SetScript("OnClick", function() if GW.Setup then GW.Setup:Open() end end)
@@ -2071,6 +2075,7 @@ local function build(parent)
             w:ClearAllPoints(); w:SetPoint("TOPLEFT", cBox, "TOPLEFT", 12, y); y = y - 26
         end
         view.tagButton:ClearAllPoints(); view.tagButton:SetPoint("TOPLEFT", cBox, "TOPLEFT", 12, y); y = y - 26
+        view.inviteSet:SetShown(GW.GuildActions.CanInvite())
         offHead:SetShown(off)
         for _, w in ipairs({ remind, helpWelcome, menOfficerP }) do w:SetShown(off) end
         if off then

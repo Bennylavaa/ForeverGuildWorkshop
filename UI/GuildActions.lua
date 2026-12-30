@@ -88,8 +88,24 @@ function A.CommandName(name)
     return name
 end
 
+function A.WholeName(name, extra)
+    if type(name) ~= "string" then return nil end
+    name = strtrim(name)
+    if name == "" then return nil end
+    extra = type(extra) == "string" and strtrim(extra) or ""
+    if A.addonMayInvite then
+        if extra ~= "" and not name:find("-", 1, true) then name = name .. "-" .. extra end
+        return name
+    end
+    if name:find(" ", 1, true) then return strtrim(name:match("^([^%-]+)") or name) end
+    local first, rest = name:match("^([^%-]+)%-([^%-]+)")
+    if first then name, extra = first, rest end
+    if extra ~= "" and GW.Norm(extra) ~= GW.Norm(GetRealmName() or "") then name = name .. " " .. extra end
+    return name
+end
+
 function A:GuildInvite(name)
-    name = self.CommandName(name)
+    name = self.CommandName(self.WholeName(name))
     if not name then GW.Print("that is not a character name."); return end
     if not self.CanInvite() then GW.Print("your rank cannot invite to the guild."); return end
     if self.addonMayInvite then

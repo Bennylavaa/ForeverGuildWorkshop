@@ -1,5 +1,13 @@
 # Forever Guild Workshop
 
+## v1.1.5 (2026-12-30)
+
+- **Know when someone wants a guild invite.** If your rank can invite and someone whispers you something like "guild invite", a small window shows their name with a button to copy the /ginvite line. The game lets no addon send guild invites, so you paste it in chat and press Enter.
+- **It works for friends too.** If someone whispers "guild invite Bob Smith", even a guildmate, the window fills in Bob Smith. You can fix the name before you copy it.
+- **Guild invite when you right-click a name** in chat.
+- Turn the popup or the menu option off, or change the words it listens for, in Guild > Profile > Invites or with /gw invites.
+- **A tidier lockbox tooltip.** Each guild rogue gets their own line with their lockpicking skill, online ones first.
+
 ## v1.1.4 (2026-12-29)
 
 - **Stack numbers are easier to read** in the guild bank's grid view: bigger, white and outlined.
