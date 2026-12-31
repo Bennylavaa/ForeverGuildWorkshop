@@ -37,6 +37,43 @@ local function showRecipeTooltip(owner, info, anchor)
     GameTooltip:Show()
 end
 
+local function shoppingApi()
+    local A = rawget(_G, "Auctionator")
+    local v1 = A and A.API and A.API.v1
+    return v1 and v1.CreateShoppingList and v1.ConvertToSearchString and v1 or nil
+end
+
+local function auctionOpen()
+    return (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown()) or false
+end
+
+UI.CanMakeShoppingList = function() return shoppingApi() ~= nil end
+
+function UI.MakeShoppingList(name, items)
+    local api = shoppingApi()
+    if not (api and name and items) then return end
+    local terms, skipped = {}, {}
+    for _, e in ipairs(items) do
+        local item = Data.ItemName(e.itemID)
+        if not item then GW.Print("some item names are still loading. Try again in a second.") return end
+        local _, from = GW.Price.Buy(e.itemID)
+        if from == "vendor" then skipped[#skipped + 1] = item
+        else terms[#terms + 1] = { searchString = item, isExact = true, categoryKey = "", quantity = e.count or 1 } end
+    end
+    if #terms == 0 then GW.Print("a vendor sells everything this needs, so there's nothing to put on a list.") return end
+    local open = auctionOpen()
+    local title = name .. " (Workshop)"
+    local ok = pcall(function()
+        local list = {}
+        for i, t in ipairs(terms) do list[i] = api.ConvertToSearchString("Guild Workshop", t) end
+        if open and AuctionatorTabs_Shopping then AuctionatorTabs_Shopping:Click() end
+        api.CreateShoppingList("Guild Workshop", title, list)
+    end)
+    if not ok then GW.Print("Auctionator couldn't make the shopping list.") return end
+    GW.Print("saved the shopping list \"" .. title .. "\" in Auctionator" .. (open and "." or ". It's in the Shopping tab at the auction house."))
+    if #skipped > 0 then GW.Print("left out, a vendor sells it for less: " .. table.concat(skipped, ", ") .. ".") end
+end
+
 local function build(parent)
     local view = { selected = nil, mode = "known" }
 
@@ -204,6 +241,9 @@ local function build(parent)
     learn:SetPoint("TOP", bigIcon, "BOTTOM", 0, -14)
     learn.tip = "See who teaches this recipe or where its scroll comes from."
     learn:SetScript("OnClick", function() if view.selected then GW.Sources:OpenLearn(view.selected) end end)
+    local shop = Kit.Button(body, "Shopping list", 92, 20, "ghost")
+    shop.tip = "Make an Auctionator shopping list with the materials for one craft."
+    shop:SetScript("OnClick", function() if view.info then UI.MakeShoppingList(view.info.name, view.info.reagents) end end)
     local reagRows = {}
     for i = 1, MAX_REAGENTS do
         local r = CreateFrame("Frame", nil, body)
@@ -442,7 +482,12 @@ local function build(parent)
         craftList:SetData(crafters)
         craftList:SetEmptyText("Nobody in the guild knows this yet.", "It may be a good one to learn.")
 
-        learn:SetShown(GW.Sources:CanLearn(id))
+        local canLearn = GW.Sources:CanLearn(id)
+        learn:SetShown(canLearn)
+        shop:ClearAllPoints()
+        if canLearn then shop:SetPoint("RIGHT", learn, "LEFT", -6, 0)
+        else shop:SetPoint("RIGHT", learn, "RIGHT", 0, 0) end
+        shop:SetShown(#reags > 0 and shoppingApi() ~= nil)
 
         for _, b in ipairs(actionButtons) do b:Hide() end
         local gap, defs = 6, GW.API:RecipeActions(info)

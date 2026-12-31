@@ -219,6 +219,7 @@ local DEFAULTS = {
     priceOrder = "tsm-auc",
     lockpick = true,
     tryOn = true,
+    cdReady = true,
     inviteAsk = true,
     inviteSound = true,
     inviteMenu = true,

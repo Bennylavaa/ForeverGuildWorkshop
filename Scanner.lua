@@ -379,3 +379,67 @@ end
 for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_UPDATE" }) do
     GW:RegisterEvent(event, function() Scanner.ScheduleWindow() end)
 end
+
+local CD_TICK, CD_REPEAT = 20, 1800
+local cdPending, cdSeen, cdLogin = {}, {}, false
+
+local function eachCooldown(fn)
+    local keys, had, own = {}, {}, GW.Roster:OwnKey()
+    if own then keys[1], had[own] = own, true end
+    for _, key in ipairs(GW.Alts and GW.Alts:MyChars() or {}) do
+        if not had[key] then keys[#keys + 1], had[key] = key, true end
+    end
+    for _, key in ipairs(keys) do
+        local rec = Data:Get(key)
+        local groups, order = {}, {}
+        for id in pairs(rec and rec.cd or {}) do
+            local ready = Data.IsCooldown(id) and Data:CooldownOf(key, id)
+            if ready then
+                local group = Data.IsTransmute(id) and "Transmute" or Data.RecipeName(id)
+                if group then
+                    if not groups[group] then order[#order + 1] = group end
+                    groups[group] = math.max(groups[group] or 0, ready)
+                end
+            end
+        end
+        table.sort(order)
+        local m = GW.Roster:Get(key)
+        local where = key ~= own and (" on " .. (m and m.name or key)) or ""
+        for _, group in ipairs(order) do fn(key .. "|" .. group, groups[group] == 0, group .. where) end
+    end
+end
+
+function Scanner:CheckReady()
+    if GW.settings.cdReady == false then
+        cdPending, cdSeen, cdLogin = {}, {}, true
+        return
+    end
+    local own = GW.Roster:OwnKey()
+    if not (own and Data:Get(own)) then return end
+    local lines, ids = {}, {}
+    eachCooldown(function(id, ready, text)
+        if not ready then cdPending[id], cdSeen[id] = true, nil
+        elseif not cdLogin then lines[#lines + 1], ids[#ids + 1] = text, id
+        elseif cdPending[id] then
+            if cdSeen[id] then
+                cdPending[id], cdSeen[id] = nil, nil
+                lines[#lines + 1], ids[#ids + 1] = text, id
+            else cdSeen[id] = true end
+        end
+    end)
+    local first = not cdLogin
+    cdLogin = true
+    if #lines == 0 then return end
+    table.sort(ids)
+    local sig, told, now = table.concat(ids, ","), GW.db.cdTold, GW.Now()
+    if first and told and told.sig == sig and now - (told.at or 0) < CD_REPEAT then return end
+    if first then GW.db.cdTold = { sig = sig, at = now } end
+    GW.Print("ready to craft again: " .. table.concat(lines, ", ") .. ".")
+end
+
+GW:On("LOGIN", "cooldown-ready", function()
+    C_Timer.After(15, function()
+        GW.SafeCall(Scanner.CheckReady, Scanner)
+        C_Timer.NewTicker(CD_TICK, function() GW.SafeCall(Scanner.CheckReady, Scanner) end)
+    end)
+end)

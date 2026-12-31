@@ -125,7 +125,7 @@ local STEPS = {
       text = "Each recipe with its profession, who can craft it (online crafters first) and how many of them are online. Shift-click a recipe to link it in chat." },
     { show = { "crafts" }, target = part("crafts", "card"),
       title = "Crafts > Recipe details",
-      text = "Select a recipe to see its materials and crafters. Request craft orders it from a crafter (enchants too: the crafter puts it on in the trade window). Request materials asks the guild for what it takes, scaled to how many crafts you want. Where to learn shows who teaches it. With Questie you can also see where materials come from, and with TSM or Auctionator what a craft earns." },
+      text = "Select a recipe to see its materials and crafters. Request craft orders it from a crafter (enchants too: the crafter puts it on in the trade window). Request materials asks the guild for what it takes, scaled to how many crafts you want. Where to learn shows who teaches it, and Shopping list saves the materials as a list in Auctionator. With Questie you can also see where materials come from, and with TSM or Auctionator what a craft earns." },
     { show = { "members" }, target = part("members", "list"),
       title = "Members > Crafters",
       text = "Every member with professions, and their skill level in each." },

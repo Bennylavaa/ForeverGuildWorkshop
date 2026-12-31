@@ -291,6 +291,20 @@ local function build(parent)
     end
 
     local needHead = Kit.Heading(body, "Materials")
+    local shop = Kit.Button(body, "Shopping list", 92, 20, "ghost")
+    shop:SetPoint("RIGHT", needHead, "LEFT", INNER_W, 0)
+    shop.tip = "Make an Auctionator shopping list with the materials you still need for this order. What's in your bags is taken off."
+    shop:SetScript("OnClick", function()
+        local o = view.order
+        if not o then return end
+        local items = {}
+        for _, n in ipairs(Orders:Needs(o)) do
+            if n.need > n.have then items[#items + 1] = { itemID = n.itemID, count = n.need - n.have } end
+        end
+        if #items == 0 then GW.Print("you already have everything for this order in your bags.") return end
+        local name = (Data.ItemName(o.item) or ("Item " .. o.item)) .. (o.n > 1 and (" x" .. o.n) or "")
+        UI.MakeShoppingList(name .. (o.role == "author" and " order" or (" for " .. Orders.NameOf(o.who))), items)
+    end)
     local needRows = {}
     for i = 1, MAX_NEEDS do
         local r = CreateFrame("Frame", nil, body)
@@ -416,6 +430,8 @@ local function build(parent)
         local crafts = Orders:Crafts(o)
         local needs = Orders:Needs(o)
         local iBring = (o.mode == "mats" and o.role == "author") or (o.mode == "own" and o.role ~= "author")
+        shop:SetShown(iBring and o.role ~= nil and not o.stale and #needs > 0
+            and (o.st == "open" or o.st == "accepted") and UI.CanMakeShoppingList())
         needHead:SetText(string.format("MATERIALS  ·  %d CRAFT%s", crafts, crafts == 1 and "" or "S"))
         for i, rr in ipairs(needRows) do
             local n = needs[i]

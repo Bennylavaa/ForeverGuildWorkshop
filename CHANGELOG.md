@@ -1,5 +1,11 @@
 # Forever Guild Workshop
 
+## v1.1.7 (2026-12-31)
+
+- **Turn a recipe into an Auctionator shopping list.** With Auctionator installed, a recipe has a Shopping list button next to Where to learn. It saves the materials for one craft, with amounts, as a list named after the recipe. At the auction house it opens the Shopping tab for you. Materials a vendor sells for less are left out.
+- **Shopping lists for work orders too.** An order you bring the materials for has the same button. It takes off what's already in your bags.
+- **Know when your cooldowns are ready.** A chat line tells you when you can craft Mooncloth or a transmute again, on this character or your alts in the guild. Turn it off in Guild > Profile > Crafting extras, or with /gw extras.
+
 ## v1.1.6 (2026-12-31)
 
 - **Spot alts in the roster.** Alts have a small icon after their name. Hover it to see who their main is.
