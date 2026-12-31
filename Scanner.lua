@@ -383,7 +383,17 @@ end
 local CD_TICK, CD_REPEAT = 20, 1800
 local cdPending, cdSeen, cdLogin = {}, {}, false
 
+local function cooldownWorth(id, priced)
+    if not priced then
+        return Data.COOLDOWNS[id] == true and (Data.SharesTransmute(id) or not Data.IsTransmute(id)), nil
+    end
+    local deal = GW.Price.Craft(id)
+    local profit = deal and deal.profit
+    return profit ~= nil and profit > 0, profit
+end
+
 local function eachCooldown(fn)
+    local priced = GW.Price.HasAuctionSource()
     local keys, had, own = {}, {}, GW.Roster:OwnKey()
     if own then keys[1], had[own] = own, true end
     for _, key in ipairs(GW.Alts and GW.Alts:MyChars() or {}) do
@@ -395,17 +405,26 @@ local function eachCooldown(fn)
         for id in pairs(rec and rec.cd or {}) do
             local ready = Data.IsCooldown(id) and Data:CooldownOf(key, id)
             if ready then
-                local group = Data.IsTransmute(id) and "Transmute" or Data.RecipeName(id)
-                if group then
-                    if not groups[group] then order[#order + 1] = group end
-                    groups[group] = math.max(groups[group] or 0, ready)
+                local shared = Data.SharesTransmute(id)
+                local group = shared and "Transmute" or Data.RecipeName(id)
+                local worth, profit = cooldownWorth(id, priced)
+                local best = groups[group]
+                if not best then order[#order + 1] = group end
+                if not best or (profit or -math.huge) > (best.profit or -math.huge) then
+                    local text = profit and (Data.RecipeName(id) .. " " .. GW.Price.Signed(profit)) or group
+                    groups[group] = { ready = ready == 0, worth = worth, profit = profit, text = text }
+                elseif not profit and not best.profit and ready > 0 then
+                    best.ready = false
                 end
             end
         end
         table.sort(order)
         local m = GW.Roster:Get(key)
         local where = key ~= own and (" on " .. (m and m.name or key)) or ""
-        for _, group in ipairs(order) do fn(key .. "|" .. group, groups[group] == 0, group .. where) end
+        for _, group in ipairs(order) do
+            local g = groups[group]
+            fn(key .. "|" .. group, g.ready, g.text .. where, g.worth)
+        end
     end
 end
 
@@ -417,13 +436,16 @@ function Scanner:CheckReady()
     local own = GW.Roster:OwnKey()
     if not (own and Data:Get(own)) then return end
     local lines, ids = {}, {}
-    eachCooldown(function(id, ready, text)
+    local function tell(id, text, worth)
+        if worth then lines[#lines + 1], ids[#ids + 1] = text, id end
+    end
+    eachCooldown(function(id, ready, text, worth)
         if not ready then cdPending[id], cdSeen[id] = true, nil
-        elseif not cdLogin then lines[#lines + 1], ids[#ids + 1] = text, id
+        elseif not cdLogin then tell(id, text, worth)
         elseif cdPending[id] then
             if cdSeen[id] then
                 cdPending[id], cdSeen[id] = nil, nil
-                lines[#lines + 1], ids[#ids + 1] = text, id
+                tell(id, text, worth)
             else cdSeen[id] = true end
         end
     end)

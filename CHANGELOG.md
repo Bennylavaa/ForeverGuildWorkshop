@@ -1,5 +1,10 @@
 # Forever Guild Workshop
 
+## v1.1.8 (2026-12-31)
+
+- **The cooldown reminder only names crafts that make a profit**, with the profit next to each. For transmutes it names your most profitable one. It uses your TSM or Auctionator prices; without either, it reminds you about Mooncloth and the transmutes that share a cooldown.
+- **Fixed:** Iron to Gold and Mithril to Truesilver have their own cooldowns, so they no longer hold back the reminder for your other transmutes.
+
 ## v1.1.7 (2026-12-31)
 
 - **Turn a recipe into an Auctionator shopping list.** With Auctionator installed, a recipe has a Shopping list button next to Where to learn. It saves the materials for one craft, with amounts, as a list named after the recipe. At the auction house it opens the Shopping tab for you. Materials a vendor sells for less are left out.

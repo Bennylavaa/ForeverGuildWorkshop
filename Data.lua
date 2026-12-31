@@ -297,7 +297,9 @@ Data.COOLDOWNS = {
 }
 
 local MOONCLOTH = 18560
+local OWN_TIMER = { [11479] = true, [11480] = true }
 function Data.IsTransmute(id) return id ~= MOONCLOTH and Data.COOLDOWNS[id] == true end
+function Data.SharesTransmute(id) return Data.IsTransmute(id) and not OWN_TIMER[id] end
 
 Data.LONG_COOLDOWN = 300
 local MAX_COOLDOWN = 40 * 86400

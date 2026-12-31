@@ -15,7 +15,7 @@ local ROWS = {
     { "craftProfit", "Craft profit", "Material cost, sale price and profit. Needs TSM or Auctionator." },
     { "lockpick", "Lockpicking on lockboxes", "Shows which guild rogues can open a locked box, on its tooltip." },
     { "tryOn", "Ctrl-click to try gear on", "Opens the dressing room from recipes, orders and the bank." },
-    { "cdReady", "Cooldown reminder", "A chat line when your Mooncloth or transmute is ready, on your alts too." },
+    { "cdReady", "Cooldown reminder", "A chat line when a cooldown that makes a profit is ready, alts too." },
 }
 
 local dialog
