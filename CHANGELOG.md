@@ -1,5 +1,9 @@
 # Forever Guild Workshop
 
+## v1.1.6 (2026-12-31)
+
+- **Spot alts in the roster.** Alts have a small icon after their name. Hover it to see who their main is.
+
 ## v1.1.5 (2026-12-30)
 
 - **Know when someone wants a guild invite.** If your rank can invite and someone whispers you something like "guild invite", a small window shows their name with a button to copy the /ginvite line. The game lets no addon send guild invites, so you paste it in chat and press Enter.

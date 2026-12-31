@@ -308,6 +308,40 @@ local function roleBadge(parent, onClick)
     return f
 end
 
+local function altIcon(row, onClick)
+    local f = CreateFrame("Frame", nil, row)
+    f:SetSize(11, 11)
+    f:EnableMouse(true)
+    f.tex = f:CreateTexture(nil, "ARTWORK")
+    f.tex:SetAllPoints()
+    f.tex:SetTexture("Interface\\Icons\\Ability_Rogue_Disguise")
+    if not f.tex:GetTexture() then f.tex:SetTexture("Interface\\Icons\\INV_Misc_GroupLooking") end
+    f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    f:SetScript("OnEnter", function(self)
+        local main = row.item and GW.Alts:MainOf(row.item.key)
+        if not main then return end
+        local m = GW.Roster:Get(main)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if m then
+            local r, g, b = GW.ClassColor(m.class)
+            GameTooltip:AddLine(m.name, r, g, b)
+        else
+            GameTooltip:AddLine(main:match("^([^%-]+)") or main, 1, 1, 1)
+        end
+        GameTooltip:Show()
+    end)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f:SetScript("OnMouseUp", function(_, button) if row.item then onClick(row.item, button, row) end end)
+    function f:Place(name, room)
+        local w = name.GetUnboundedStringWidth and name:GetUnboundedStringWidth() or name:GetStringWidth()
+        if GW.IsSecret(w) then w = room end
+        self:ClearAllPoints()
+        self:SetPoint("LEFT", name, "LEFT", math.min(math.ceil(w), room - 16) + 5, 0)
+        name:SetWidth(room - 16)
+    end
+    return f
+end
+
 local function build(parent)
     local view = { mode = "roster", sort = "rank", asc = true, chatKind = "guild" }
     do
@@ -597,6 +631,13 @@ local function build(parent)
         row.name:SetTextColor(r, g, b)
         row.name:SetText(m.name .. (item.key == GW.Roster:OwnKey() and ("  |cff" .. Kit.Hex(C.accent) .. "you|r") or ""))
         row.name:SetWidth(layout.nameW - 46)
+        if GW.Alts:MainOf(item.key) then
+            if not row.alt then row.alt = altIcon(row, function(...) list.onClick(...) end) end
+            row.alt:Place(row.name, layout.nameW - 46)
+            row.alt.tex:SetDesaturated(not m.online)
+            row.alt:SetAlpha(m.online and 1 or 0.6)
+            row.alt:Show()
+        elseif row.alt then row.alt:Hide() end
         local x = 16 + layout.nameW
         row.iconSets = row.iconSets or {}
         for i, c in ipairs(layout.cols) do
